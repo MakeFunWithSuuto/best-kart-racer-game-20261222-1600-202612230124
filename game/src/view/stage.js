@@ -44,7 +44,7 @@ export function openRace(stage, race) {
   sun.shadow.bias = -0.0004;
   const road = layRoadMeshes(race.course, cloth, stage.felt);
   const racers = race.karts.map((k) => k.racer);
-  const ribbons = layRibbons(race.course, race.seams, racers);
+  const ribbons = layRibbons(race.course, race.seams, racers, race.you);
   const models = racers.map((r) => buildKart(r, stage.felt));
   const notions = buildNotions(race.course, stage.felt);
   const sparks = createSparks();
@@ -107,7 +107,7 @@ export function syncRace(stage, dt, focus) {
   });
   refreshRibbons(set.ribbons);
   syncNotions(set.notions, race, stage.clock);
-  lightLamps(set.road, race.phase === 'lights' ? Math.max(0, Math.floor(race.time + 3)) + (race.time > -3 ? 1 : 0) : race.time < 2.5 ? 'go' : 0);
+  lightLamps(set.road, race.phase === 'lights' ? Math.max(0, Math.floor(race.time + 3)) + (race.time > -3 ? 1 : 0) : race.time < 2.5 ? 'go' : null);
   stepSparks(set.sparks, dt, renderer.domElement.height);
   const reach = new THREE.Vector3(Math.sin(focus.heading) * 22, 0, Math.cos(focus.heading) * 22);
   set.sun.target.position.set(focus.x, focus.y, focus.z).add(reach);

@@ -1,24 +1,24 @@
 import { RACERS, SPEED_CLASSES } from './racers.js';
 import { trackById } from './tracks.js';
-import { buildCourse, pointOn, wrapSlot } from './course.js';
+import { buildCourse } from './course.js';
 import { STEP, createRace, stepRace } from './race.js';
 import { burstFor, drawRace, openRace, syncRace } from './view/stage.js';
-import { chaseKart } from './view/camera.js';
-import { buildHud, shout, showLamps, updateHud } from './hud.js';
+import { chaseKart, tracksideShot } from './view/camera.js';
+import { buildHud, narrate, showLamps, updateHud } from './hud.js';
 
 /** Real moments from real races: a track, a seed, a racer, and the second at which to press the shutter. */
 const SHOTS = {
-  race: { track: 'picnic', seed: 4, you: 0, until: 52 },
+  race: { track: 'slipway', seed: 2, you: 5, until: 64.6 },
   grid: { track: 'doily', seed: 3, you: 0, until: -0.9, lens: 'grid', lamps: 3 },
-  cut: { track: 'corduroy', seed: 4, you: 0, until: 30 },
-  finish: { track: 'slipway', seed: 4, you: 0, until: 999, lens: 'flag' },
+  cut: { track: 'bunting', seed: 4, you: 0, until: 38.6 },
+  finish: { track: 'grandhem', seed: 4, you: 0, past: 0.2, lens: 'flag' },
 };
+const LEAD_IN = 1.6; // seconds simulated with sparks and camera before the picture
 
-/** Runs the race on autopilot to the chosen second, drawing the last stretch so sparks and cameras settle. */
+/** Runs the race on autopilot to the chosen second and draws that one frame, display and all. */
 export function stageShot(name, { stage, menus, hudRoot }) {
-  const query = Object.fromEntries(new URLSearchParams(location.search));
-  const shot = { ...SHOTS[name], ...query };
-  for (const k of ['seed', 'you', 'until']) shot[k] = Number(shot[k]);
+  const shot = { ...SHOTS[name], ...Object.fromEntries(new URLSearchParams(location.search)) };
+  for (const k of ['seed', 'you', 'until', 'past', 'lamps']) if (shot[k] !== undefined) shot[k] = Number(shot[k]);
   const course = buildCourse(trackById(shot.track));
   const race = createRace({ course, racers: RACERS, speedClass: SPEED_CLASSES[Number(shot.speed ?? 1)], you: shot.you, seed: shot.seed });
   openRace(stage, race);
@@ -26,33 +26,18 @@ export function stageShot(name, { stage, menus, hudRoot }) {
   menus.hide();
   hudRoot.hidden = false;
   const you = race.karts[shot.you];
-  while (race.time < shot.until - 1.6 && race.phase !== 'done') { stepRace(race, null); race.events.length = 0; }
-  while (race.time < shot.until && race.phase !== 'done') {
+  const left = () => (shot.past === undefined ? shot.until - race.time : you.finished ? shot.past - (race.time - you.finished) : (race.laps * course.length - you.metres) / 26 + shot.past);
+  while (left() > LEAD_IN) { stepRace(race, null); race.events.length = 0; }
+  while (left() > 0) {
     stepRace(race, null);
-    race.events.splice(0).forEach((e) => burstFor(stage, e));
-    aim(stage, race, you, shot);
+    updateHud(hud);
+    race.events.splice(0).forEach((e) => { burstFor(stage, e); narrate(hud, e); });
+    if (shot.lens) tracksideShot(stage.camera, race, shot.lens, STEP);
+    else chaseKart(stage.camera, you, STEP);
     syncRace(stage, STEP, you);
   }
   drawRace(stage, 0, you);
-  if (shot.say) shout(hud, shot.say, { tone: shot.tone ?? 'seam', small: shot.small ?? '', time: 99 });
-  if (shot.lamps) showLamps(hud, shot.lamps === 'go' ? 'go' : Number(shot.lamps));
+  showLamps(hud, shot.lamps ?? null);
   updateHud(hud);
   document.documentElement.dataset.ready = 'yes';
-  window.shotRace = race;
-}
-
-function aim(stage, race, you, shot) {
-  const { camera } = stage;
-  if (!shot.lens) { chaseKart(camera, you, STEP); return; }
-  const { main } = race.course;
-  const place = {
-    grid: { eye: [6, 6.5, 5.2], look: [-9, -0.5, 0.6], fov: 50 },
-    flag: { eye: [-9, 5, 4.4], look: [6, 0, 2.4], fov: 58 },
-  }[shot.lens];
-  const [x, y, z] = pointOn(main, wrapSlot(main, place.eye[0]) + 0, place.eye[1]);
-  camera.lens.position.set(x, y + place.eye[2], z);
-  const [lx, ly, lz] = pointOn(main, wrapSlot(main, place.look[0]), place.look[1]);
-  camera.lens.fov = place.fov;
-  camera.lens.updateProjectionMatrix();
-  camera.lens.lookAt(lx, ly + place.look[2], lz);
 }

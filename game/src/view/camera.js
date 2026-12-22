@@ -37,6 +37,22 @@ export function flyGrid(cam, race, t, dt) {
   settle(cam, dt);
 }
 
+/** Fixed trackside cameras: [slot, metres right, height] for the lens and for what it looks at. */
+const TRACKSIDE = {
+  grid: { eye: [2.8, 1.2, 3.5], look: [-7, -0.9, 1.0], fov: 54 },
+  flag: { eye: [6.8, 4.4, 2.4], look: [-3, -0.6, 3.3], fov: 60 },
+};
+
+export function tracksideShot(cam, race, spot, dt) {
+  const { main } = race.course;
+  const { eye, look, fov } = TRACKSIDE[spot];
+  const at = ([slot, right, up]) => { const [x, y, z] = pointOn(main, wrapSlot(main, Math.floor(slot)) + (slot % 1), right); return [x, y + up, z]; };
+  cam.lens.position.set(...at(eye));
+  cam.look.set(...at(look));
+  cam.fov = fov;
+  settle(cam, dt);
+}
+
 /** After the flag: circle the winner, nose first. */
 export function circleKart(cam, kart, time, dt) {
   const a = kart.heading + Math.PI - 0.7 + time * 0.35;

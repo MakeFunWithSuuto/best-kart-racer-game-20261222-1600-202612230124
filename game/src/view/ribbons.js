@@ -2,15 +2,16 @@ import * as THREE from 'three';
 import { SLOT, pointOn, wrapSlot } from '../course.js';
 import { zigzagTexture } from './cloth.js';
 
-const WIDTH = [0, 0.62, 0.86, 1.12]; // half-width of a single, double and triple seam
+const WIDTH = [0, 0.72, 1.0, 1.3]; // half-width of a single, double and triple seam
 
 /** Draws every racer's seam as a zigzag ribbon in its thread colour; one quad per road slot. */
-export function layRibbons(course, seams, racers) {
+export function layRibbons(course, seams, racers, you) {
   const group = new THREE.Group();
   const zigzag = zigzagTexture();
   const ribbons = [];
   course.roads.forEach((road, r) => racers.forEach((racer, who) => {
     const n = road.count;
+    const layer = who === you ? 8 : who; // yours lies on top
     const geo = new THREE.BufferGeometry();
     const pos = new THREE.BufferAttribute(new Float32Array(n * 12), 3).setUsage(THREE.DynamicDrawUsage);
     const uv = new Float32Array(n * 8);
@@ -27,13 +28,13 @@ export function layRibbons(course, seams, racers) {
     const colour = new THREE.Color(racer.thread);
     const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
       color: colour, map: zigzag, emissive: colour, emissiveIntensity: 0.38, emissiveMap: zigzag, roughness: 0.7, side: THREE.DoubleSide,
-      polygonOffset: true, polygonOffsetFactor: -2 - who, polygonOffsetUnits: -2 - who,
+      polygonOffset: true, polygonOffsetFactor: -2 - layer, polygonOffsetUnits: -2 - layer,
     }));
     mesh.frustumCulled = false;
     mesh.receiveShadow = true;
     mesh.visible = false;
     group.add(mesh);
-    ribbons.push({ road, seam: seams[r][who], mesh, lift: 0.06 + who * 0.004 });
+    ribbons.push({ road, seam: seams[r][who], mesh, lift: 0.06 + layer * 0.004 });
   }));
   group.userData.ribbons = ribbons;
   return group;

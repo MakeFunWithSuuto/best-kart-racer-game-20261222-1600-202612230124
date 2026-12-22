@@ -141,7 +141,7 @@ function sky(cloth) {
 
 function cottonClouds(cloth, dice) {
   const puff = sewTogether([['ball', '#ffffff', [0, 0, 0], [9, 5, 6]], ['ball', '#ffffff', [8, -1, 1], [6, 3.6, 5]], ['ball', '#ffffff', [-8, -1, 0], [7, 4, 5]], ['ball', '#ffffff', [3, 3, 0], [5.5, 4.5, 5]]]);
-  const mesh = new THREE.InstancedMesh(puff, clothMaterial({ vertexColors: true, color: cloth.night ? '#8f7bd0' : '#ffffff', fuzz: 0.4, emissive: cloth.fog, emissiveIntensity: cloth.night ? 0.12 : 0.35, fog: false }), 34);
+  const mesh = new THREE.InstancedMesh(puff, clothMaterial({ vertexColors: true, color: cloth.night ? '#8f7bd0' : '#ffffff', fuzz: 0.2, emissive: cloth.night ? '#8f7bd0' : '#fffaf4', emissiveIntensity: cloth.night ? 0.2 : 0.62, fog: false }), 34);
   const m = new THREE.Matrix4();
   for (let i = 0; i < 34; i++) {
     const a = dice() * Math.PI * 2;

@@ -16,12 +16,15 @@ export function steerRival(race, kart, dt) {
   const want = Math.atan2(aim[0] - kart.x, aim[1] - kart.z);
   const off = -turnTo(kart.heading, want);
   const bend = bendAhead(race, kart, 3, 13);
+  if (Math.abs(off) > 1.1) mind.cut = null; // missed the mouth: circling back for it would lose the race
 
   if (kart.drift.dir !== 0) {
     const straightening = Math.abs(bend) < 0.011 || bend * kart.drift.dir < 0;
     const wound = tensionOf(kart) >= mind.patience || straightening;
     input.drift = !(straightening && wound) && Math.abs(off) < 0.9;
-    input.steer = clamp(kart.drift.dir * clamp(off * kart.drift.dir * 3.4 - 0.25, -1, 1), -1, 1);
+    const inside = kart.right * kart.drift.dir - (main.half - 3.4);
+    input.steer = kart.drift.dir * clamp(off * kart.drift.dir * 3.4 - 0.25 - Math.max(0, inside) * 0.9, -1, 1);
+    if (inside > 2.6) input.drift = false;
   } else {
     input.steer = clamp(off * 3.2, -1, 1);
     const sharp = Math.abs(bend) > 0.017 && Math.sign(off) === Math.sign(bend) && Math.abs(off) > 0.05;
@@ -36,7 +39,8 @@ export function steerRival(race, kart, dt) {
 }
 
 function makeMind(race, kart) {
-  return { lane: (race.dice() - 0.5) * 3.2, patience: race.dice() < 0.5 ? 1 : 2, wait: 0, cut: null, decided: -1, daring: race.dice() };
+  const lane = kart.id === race.you ? 0 : (((kart.id * 3) % 8) / 7 - 0.5) * 5.2;
+  return { lane, patience: race.dice() < 0.5 ? 1 : 2, wait: 0, cut: null, decided: -1, daring: race.dice() };
 }
 
 function aimPoint(race, kart, mind, ahead) {
@@ -53,7 +57,7 @@ function aimPoint(race, kart, mind, ahead) {
   }
   const s = wrapSlot(main, Math.floor(kart.slot) + ahead);
   const own = race.seams[0][kart.id];
-  let right = main.line[s] + mind.lane * (1 - Math.min(1, Math.abs(main.lineBend[s]) * 30));
+  let right = main.line[s] + mind.lane * (1 - Math.min(0.35, Math.abs(main.lineBend[s]) * 14));
   if (own.stitches[s]) right = own.right[s];
   right = dodge(race, kart, right);
   return flat(pointOn(main, s, clamp(right, -main.half + 1.3, main.half - 1.3)));
@@ -84,7 +88,7 @@ function dodge(race, kart, right) {
   return right;
 }
 
-/** A rival dives into a zip cut only when it can afford the batting: a spool in hand or a seam laid. */
+/** A rival dives into a zip cut when it can afford the batting, spool in hand, or on a dare when the cut is very short. */
 function chooseCut(race, kart, mind) {
   if (kart.roadId !== 0) { mind.cut = null; return; }
   const { main, cuts } = race.course;
@@ -94,7 +98,8 @@ function chooseCut(race, kart, mind) {
     if (gap > 30 || gap < 8 || mind.decided === key) continue;
     mind.decided = key;
     const armed = kart.item === 'spool' || kart.item === 'triple' || kart.iron > 1 || kart.gold > 2;
-    if (armed && mind.daring > 0.35) mind.cut = cut;
+    const shortest = cut.count * SLOT < cut.span * 0.7;
+    if (armed ? mind.daring > 0.35 : shortest && race.dice() < mind.daring * 0.4) mind.cut = cut;
   }
   if (mind.cut && wrapSlot(main, Math.floor(kart.slot) - mind.cut.from) > 12 && wrapSlot(main, Math.floor(kart.slot) - mind.cut.from) < 60) mind.cut = null;
 }
@@ -119,6 +124,7 @@ function spendItem(race, kart, mind, dt) {
 
 /** A light elastic between the pack: leaders ease off a touch, stragglers push. */
 function paceOf(race, kart) {
+  if (kart.id === race.you) return 1;
   const you = race.karts[race.you];
   const gap = you ? kart.metres - you.metres : 0;
   return race.speedClass.rivals * (1 - clamp(gap / 1500, -0.035, 0.05)) * (1 - 0.006 * (kart.id % 4));

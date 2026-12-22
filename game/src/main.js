@@ -3,13 +3,12 @@ import { CUPS, mirrored, trackById } from './tracks.js';
 import { buildCourse } from './course.js';
 import { STEP, createRace, finalStandings, stepRace } from './race.js';
 import { addGhost, burstFor, createStage, drawRace, openRace, takePortraits } from './view/stage.js';
-import { chaseKart, circleKart, craneShot, flyGrid } from './view/camera.js';
-import { buildHud, shout, showLamps, showSplit, updateHud } from './hud.js';
+import { chaseKart, circleKart, craneShot, flyGrid, tracksideShot } from './view/camera.js';
+import { buildHud, narrate, shout, showLamps, updateHud } from './hud.js';
 import { createMenus, cupScreen, helpScreen, pauseScreen, podiumScreen, racerScreen, resultsScreen, titleScreen, trackScreen } from './menus.js';
 import { listenForDriver } from './input.js';
 import { keepGhost, openSave, recordRace } from './save.js';
 import { createSound } from './sound.js';
-import { ITEMS } from './items.js';
 import { clock } from './maths.js';
 import { stageShot } from './shots.js';
 
@@ -124,26 +123,10 @@ function reactTo(event) {
   const mine = event.kart.id === race.you;
   if (!hud) return;
   if (mine || event.type === 'go') sound.cue(event.type, event);
-  if (event.type === 'snip' && event.loser === race.you) {
-    sound.cue('snip');
-    shout(hud, 'Seam cut!', { tone: 'bad', small: `${event.kart.racer.name} drifted across it` });
-  }
-  if (event.type === 'spin' && event.by === race.you && !mine) shout(hud, `${event.kart.racer.name} spins!`, { tone: 'good', small: ITEMS[event.cause].name });
-  if (!mine) return;
-  const says = {
-    cut: () => shout(hud, 'Zip cut!', { tone: 'good', small: 'Boost through the batting' }),
-    snip: () => shout(hud, 'Snip!', { small: `You cut ${race.karts[event.loser]?.racer.name}'s seam` }),
-    spin: () => shout(hud, 'Spun!', { tone: 'bad', small: `${ITEMS[event.cause].name}. One spin, then you are safe.` }),
-    blocked: () => shout(hud, 'Blocked!', { tone: 'good', small: 'The thimble took it' }),
-    ride: () => { if (event.level > 1) shout(hud, event.level === 3 ? 'Triple stitch!' : 'Double stitch!', { tone: 'seam', small: 'Riding your own seam' }); },
-    lap: () => {
-      showSplit(hud, event.took, Math.min(event.kart.bestLap, event.took));
-      shout(hud, event.lap === race.laps - 1 ? 'Final lap!' : `Lap ${event.lap + 1}`, { small: 'Your seams are waiting', time: 2 });
-      announce(`Lap ${event.lap + 1} of ${race.laps}`);
-    },
-    finish: () => { shout(hud, 'Finish!', { tone: 'seam', small: `${clock(event.kart.finished)}`, time: 6 }); announce(`Finished ${event.place}`); },
-  };
-  says[event.type]?.();
+  if (event.type === 'snip' && event.loser === race.you) sound.cue('snip');
+  narrate(hud, event);
+  if (mine && event.type === 'lap') announce(`Lap ${event.lap + 1} of ${race.laps}`);
+  if (mine && event.type === 'finish') announce(`Finished ${event.place}`);
 }
 
 const announce = (text) => { $('announcer').textContent = text; };
@@ -185,6 +168,7 @@ function frameCamera(dt) {
   const focus = race.karts[race.you] ?? race.order[1] ?? race.karts[0];
   if (mode === 'title') craneShot(stage.camera, focus, stage.clock, dt);
   else if (game.fly > 0) flyGrid(stage.camera, race, 1 - game.fly / FLY_TIME, dt);
+  else if (focus.finished && race.time - focus.finished < 0.9) tracksideShot(stage.camera, race, 'flag', dt);
   else if (focus.finished) circleKart(stage.camera, focus, stage.clock, dt);
   else chaseKart(stage.camera, focus, dt, driver.lookingBack());
   return focus;

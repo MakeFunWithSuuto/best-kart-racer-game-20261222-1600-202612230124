@@ -18,7 +18,7 @@ export function buildKart(racer, felt) {
   };
   add(body, chassis(racer));
   const bobbin = add(body, rearBobbin(racer), [0, 0.92, -1.3]);
-  const driver = add(body, [...TORSO(racer), ...HEADS[racer.kind](racer)], [0, 0.62, -0.28]);
+  const driver = add(body, [...TORSO(racer), ...HEADS[racer.kind](racer), ...racingCap(racer)], [0, 0.62, -0.28]);
   const wheels = [[-0.86, 0.46, 0.92, 0.46], [0.86, 0.46, 0.92, 0.46], [-0.92, 0.54, -0.86, 0.54], [0.92, 0.54, -0.86, 0.54]].map(([x, y, z, r]) => add(body, buttonWheel(r, Math.sign(x)), [x, y, z]));
   const dome = new THREE.Mesh(new THREE.SphereGeometry(2.0, 24, 16), new THREE.MeshPhysicalMaterial({ color: '#bfeaff', transparent: true, opacity: 0.34, roughness: 0.1, metalness: 0.1, emissive: '#7fd8ff', emissiveIntensity: 0.4 }));
   dome.position.y = 1.1;
@@ -73,6 +73,12 @@ function buttonWheel(r, side) {
 const TORSO = ({ thread, dark }) => [
   ['box', '#fff6df', [0, 0.62, 0], [0.42, 0.42, 0.34]], ['ring', dark, [0, 1.0, 0], [0.34, 0.34, 0.5], [Math.PI / 2, 0, 0]], ['box', dark, [0.12, 0.78, -0.42], [0.12, 0.3, 0.08], [0.5, 0, 0.2]],
   ['ball', thread, [-0.42, 0.66, 0.3], [0.14, 0.14, 0.36], [0.2, 0.35, 0]], ['ball', thread, [0.42, 0.66, 0.3], [0.14, 0.14, 0.36], [0.2, -0.35, 0]],
+];
+
+/** A knitted cap in the racer's thread, so colours read from behind too. */
+const racingCap = ({ thread, dark }) => [
+  ['dome', thread, [0, 1.5, -0.06], [0.61, 0.55, 0.58], [-0.42, 0, 0]], ['ring', '#fff6df', [0, 1.5, -0.06], [0.56, 0.56, 0.42], [Math.PI / 2 - 0.42, 0, 0]],
+  ['ball', '#fff6df', [0, 2.03, -0.28], 0.15], ['box', dark, [0, 1.79, -0.3], [0.09, 0.25, 0.26], [-0.55, 0, 0]],
 ];
 
 function face(fur, muzzle, eyes = '#1b1a2a', wide = 0.2) {

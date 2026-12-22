@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { SLOT, VERGE, locate, pointOn, wrapSlot } from '../course.js';
-import { bannerTexture, clothMaterial, cordTexture, roadTexture, sewTogether } from './cloth.js';
+import { bannerTexture, clothMaterial, cordTexture, roadTexture, sewTogether, vergeTexture } from './cloth.js';
 
 /** Lays the road: twill, corded hems, soft verges, pins, zip cuts, elastic and the finish arch. */
 export function layRoadMeshes(course, cloth, felt) {
@@ -9,15 +9,16 @@ export function layRoadMeshes(course, cloth, felt) {
   const open = mouthsOf(course);
   const twill = clothMaterial({ map: roadTexture(cloth), fuzz: 0.12 });
   group.add(sheet(main, [-main.half, -main.half / 2, 0, main.half / 2, main.half].map((x) => [x, 0.03]), twill, 7));
-  const verge = clothMaterial({ color: cloth.verge, bumpMap: felt, fuzz: 0.3 });
+  const verge = clothMaterial({ color: cloth.verge, map: vergeTexture(), bumpMap: felt, fuzz: 0.3 });
   for (const side of [-1, 1]) {
-    group.add(sheet(main, [[side * main.half, 0], [side * (main.half + VERGE), -0.35], [side * (main.half + VERGE + 3), -1.6]].sort((a, b) => a[0] - b[0]), verge, 4));
+    group.add(sheet(main, [[side * main.half, 0], [side * (main.half + VERGE), -0.35], [side * (main.half + VERGE + 3), -1.6]].sort((a, b) => a[0] - b[0]), verge, 8));
     group.add(hem(main, side, cloth, open));
   }
   group.add(pins(course, cloth, open));
   for (const cut of course.cuts) group.add(zipCut(cut, felt));
   for (const pad of course.elastic) group.add(elasticStrip(main, pad));
   group.add(chalkLine(main));
+  course.grid.forEach((place, i) => group.add(gridBox(main, place, i + 1)));
   group.add(finishLine(main));
   return group;
 }
@@ -168,6 +169,27 @@ function chalkLine(main) {
   return mesh;
 }
 
+/** A numbered chalk box for each place on the starting grid. */
+function gridBox(main, place, number) {
+  const paint = bannerTexture(256, 256, (g, w, h) => {
+    g.strokeStyle = g.fillStyle = '#fff6df';
+    g.lineWidth = 22;
+    g.beginPath();
+    g.moveTo(14, h);
+    g.lineTo(14, 14);
+    g.lineTo(w - 14, 14);
+    g.lineTo(w - 14, h);
+    g.stroke();
+    g.font = '120px "Bagel Fat One", sans-serif';
+    g.textAlign = 'center';
+    g.fillText(number, w / 2, 140);
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 3.3).rotateX(-Math.PI / 2).rotateY(Math.PI), new THREE.MeshBasicMaterial({ map: paint, transparent: true, depthWrite: false, opacity: 0.92 }));
+  mesh.position.set(place.x + Math.sin(place.heading) * 1.3, place.y + 0.055, place.z + Math.cos(place.heading) * 1.3);
+  mesh.rotation.y = place.heading;
+  return mesh;
+}
+
 /** Two knitting needles, a checked banner between them, and a checked strip on the road. */
 function finishLine(main) {
   const group = new THREE.Group();
@@ -220,5 +242,6 @@ export function lightLamps(roadGroup, stage) {
     lamp.material.emissive.set(on ? colour : '#000000');
     lamp.material.emissiveIntensity = on ? 1.6 : 0;
     lamp.scale.setScalar(on ? 1.15 : 1);
+    lamp.visible = stage !== null;
   });
 }

@@ -27,6 +27,7 @@ export function createRace({ course, racers, speedClass, you, seed, laps = LAPS,
     kart.place = seats[i] + 1;
     return kart;
   });
+  rankKarts(race);
   return race;
 }
 

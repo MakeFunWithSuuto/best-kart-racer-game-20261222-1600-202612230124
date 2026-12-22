@@ -172,7 +172,7 @@ function addZipCut(course, cut) {
 /** Pulls a thread tight between the hems: the shortest-turning path is the line worth learning. */
 function racingLine(main) {
   const n = main.count;
-  const room = main.half - 1.9;
+  const room = main.half - 3;
   let line = new Float32Array(n);
   for (let pass = 0; pass < 420; pass++) {
     const next = new Float32Array(n);

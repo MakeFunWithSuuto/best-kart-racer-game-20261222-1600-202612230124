@@ -167,6 +167,28 @@ export function roadTexture(cloth) {
   }));
 }
 
+/** Padded verge: felt with diamond quilting, tinted by its material. */
+export const vergeTexture = () => texture(canvas(512, 512, (g, w) => {
+  g.fillStyle = '#ffffff';
+  g.fillRect(0, 0, w, w);
+  const dice = seededDice(3);
+  for (let i = 0; i < 1600; i++) { g.fillStyle = dice() > 0.5 ? 'rgba(255,255,255,.5)' : 'rgba(40,60,40,.06)'; g.fillRect(dice() * w, dice() * w, 2 + dice() * 12, 2); }
+  g.lineCap = 'round';
+  for (const [dx, colour] of [[5, 'rgba(30,50,60,.28)'], [0, '#ffffff']]) {
+    g.strokeStyle = colour;
+    g.lineWidth = 9;
+    g.setLineDash([26, 22]);
+    for (const k of [-w, -w / 2, 0, w / 2, w]) {
+      g.beginPath();
+      g.moveTo(k, dx);
+      g.lineTo(k + w, w + dx);
+      g.moveTo(k + w, dx);
+      g.lineTo(k, w + dx);
+      g.stroke();
+    }
+  }
+}));
+
 /** Twisted cord for the hem: the edge of the road, readable from any distance. */
 export const cordTexture = ([a, b]) => texture(canvas(128, 256, (g, w, h) => {
   g.fillStyle = a;

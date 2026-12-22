@@ -114,21 +114,53 @@ function drawOwnSeam(hud, you) {
   hud.own.setAttribute('d', d);
 }
 
-export function shout(hud, text, { tone = 'plain', small = '', time = 1.5 } = {}) {
+/** Big news fills the middle of the screen. Pass `aside` to keep small news out of the way of the road. */
+export function shout(hud, text, { tone = 'plain', small = '', time = 1.5, aside = false } = {}) {
   hud.el.shout.innerHTML = `<b>${text}</b>${small ? `<span>${small}</span>` : ''}`;
   hud.el.shout.className = 'shout';
   void hud.el.shout.offsetWidth;
-  hud.el.shout.className = `shout show ${tone}`;
+  hud.el.shout.className = `shout show ${tone} ${aside ? 'aside' : ''}`;
   hud.shoutUntil = hud.race.time + time;
+}
+
+/** Says in two words what just happened to you, or what you did to someone. */
+export function narrate(hud, event) {
+  const { race } = hud;
+  const { type, kart } = event;
+  const { name } = kart.racer;
+  if (type === 'snip' && (kart.id === race.you || event.loser === race.you)) {
+    if (race.time < (hud.quietUntil ?? 0)) return; // seams cross all the time, so mention it now and then
+    hud.quietUntil = race.time + 7;
+  }
+  if (kart.id !== race.you) {
+    if (type === 'snip' && event.loser === race.you) shout(hud, 'Seam cut!', { tone: 'bad', small: `${name} drifted across it`, aside: true });
+    if (type === 'spin' && event.by === race.you) shout(hud, `${name} spins!`, { tone: 'good', small: `Your ${ITEMS[event.cause].name}` });
+    return;
+  }
+  const says = {
+    cut: () => shout(hud, 'Zip cut!', { tone: 'good', small: 'Boost through the shortcut', aside: true }),
+    snip: () => shout(hud, 'Snip!', { small: `You cut ${race.karts[event.loser].racer.name}'s seam`, aside: true }),
+    spin: () => shout(hud, 'Spun!', { tone: 'bad', small: `${ITEMS[event.cause].name}. One spin, then you are safe.` }),
+    blocked: () => shout(hud, 'Blocked!', { tone: 'good', small: 'The thimble took it' }),
+    ride: () => event.level > 1 && shout(hud, event.level === 3 ? 'Triple stitch!' : 'Double stitch!', { tone: 'stitch', small: 'Riding your own seam', aside: true }),
+    lap: () => {
+      showSplit(hud, event.took, Math.min(kart.bestLap, event.took));
+      shout(hud, event.lap === race.laps - 1 ? 'Final lap!' : `Lap ${event.lap + 1}`, { small: 'Your seams are waiting', time: 2 });
+    },
+    finish: () => shout(hud, 'Finish!', { tone: 'stitch', small: `${event.place === 1 ? 'First' : `Place ${event.place}`} in ${clock(kart.finished)}`, time: 6 }),
+  };
+  says[type]?.();
 }
 
 export function showLamps(hud, lit) {
   put(hud, 'lamps', lit, () => {
     hud.el.lamps.className = `lamps ${lit === 'go' ? 'go' : ''} ${lit === null ? 'gone' : ''}`;
-    hud.el.lamps.innerHTML = lit === 'go' ? '<strong>GO!</strong>' : lit > 0 ? `<strong>${4 - lit}</strong>` : '';
+    const discs = [1, 2, 3].map((n) => `<i class="${lit === 'go' || n <= lit ? 'on' : ''}"></i>`).join('');
+    hud.el.lamps.innerHTML = lit === null ? '' : `<div>${discs}</div><strong>${lit === 'go' ? 'GO!' : 4 - lit}</strong>`;
+    hud.el.item.style.visibility = lit === null || lit === 'go' ? '' : 'hidden';
   });
 }
 
-export function showSplit(hud, took, best) {
+function showSplit(hud, took, best) {
   hud.el.split.textContent = took <= best ? `${clock(took)} best lap` : `${clock(took)}  +${(took - best).toFixed(2)}`;
 }
