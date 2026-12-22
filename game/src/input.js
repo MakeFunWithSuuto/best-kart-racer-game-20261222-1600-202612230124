@@ -1,53 +1,42 @@
-// Keyboard and pointer input. Held keys give a steering direction; one-shot presses (start or
-// restart, pause) are queued as bit flags and taken once by the loop, so a press between two
-// frames is never lost and never counted twice.
+import { clamp } from './maths.js';
 
-export const ACTION_CONFIRM = 1;
-export const ACTION_PAUSE = 2;
+const KEYS = {
+  left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], gas: ['ArrowUp', 'KeyW'], brake: ['ArrowDown', 'KeyS'],
+  drift: ['Space', 'ShiftLeft', 'ShiftRight'], item: ['KeyE', 'Enter', 'KeyX'], back: ['KeyC'],
+};
 
-const LEFT = new Set(['ArrowLeft', 'KeyA']);
-const RIGHT = new Set(['ArrowRight', 'KeyD']);
-const CONFIRM = new Set(['Space', 'Enter']);
-const PAUSE = new Set(['KeyP', 'Escape']);
-
-export function createInput(target) {
-  let left = false;
-  let right = false;
-  let actions = 0;
-
-  window.addEventListener('keydown', (event) => {
-    if (LEFT.has(event.code)) left = true;
-    else if (RIGHT.has(event.code)) right = true;
-    else if (CONFIRM.has(event.code)) {
-      if (!event.repeat) actions |= ACTION_CONFIRM;
-    } else if (PAUSE.has(event.code)) {
-      if (!event.repeat) actions |= ACTION_PAUSE;
-    } else return;
-    event.preventDefault();
+/** Reads the keyboard, or the mouse when mouse steering is on: point to steer, hold left to drift, right-click for the item. */
+export function listenForDriver(canvas) {
+  const down = new Set();
+  const mouse = { on: false, x: 0, drift: false, item: false };
+  addEventListener('keydown', (e) => {
+    if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
+    down.add(e.code);
   });
-  window.addEventListener('keyup', (event) => {
-    if (LEFT.has(event.code)) left = false;
-    else if (RIGHT.has(event.code)) right = false;
-  });
-  // A key released while the tab is hidden never sends keyup: let go of everything on blur.
-  window.addEventListener('blur', () => {
-    left = false;
-    right = false;
-  });
-  target.addEventListener('pointerdown', () => {
-    actions |= ACTION_CONFIRM;
-  });
+  addEventListener('keyup', (e) => down.delete(e.code));
+  addEventListener('blur', () => { down.clear(); mouse.drift = mouse.item = false; });
+  addEventListener('mousemove', (e) => { mouse.x = clamp((e.clientX / innerWidth - 0.5) * 3.2, -1, 1); });
+  addEventListener('mousedown', (e) => { if (e.button === 0) mouse.drift = true; if (e.button === 2) mouse.item = true; });
+  addEventListener('mouseup', (e) => { if (e.button === 0) mouse.drift = false; if (e.button === 2) mouse.item = false; });
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
+  const held = (name) => KEYS[name].some((k) => down.has(k));
+  let steer = 0;
   return {
-    /** -1 for left, 1 for right, 0 for neither or both. */
-    direction() {
-      return (right ? 1 : 0) - (left ? 1 : 0);
-    },
-    /** The one-shot presses since the last call, as ACTION_* flags. */
-    takeActions() {
-      const taken = actions;
-      actions = 0;
-      return taken;
+    mouse,
+    lookingBack: () => held('back'),
+    read(dt) {
+      const want = (held('right') ? 1 : 0) - (held('left') ? 1 : 0);
+      const rate = want === 0 || want * steer < 0 ? 11 : 6.5;
+      steer += clamp(want - steer, -rate * dt, rate * dt);
+      const useMouse = mouse.on && want === 0;
+      return {
+        steer: useMouse ? mouse.x : steer,
+        gas: held('gas') || (mouse.on && !held('brake')) ? 1 : 0,
+        brake: held('brake') ? 1 : 0,
+        drift: held('drift') || (mouse.on && mouse.drift),
+        item: held('item') || (mouse.on && mouse.item),
+      };
     },
   };
 }

@@ -1,0 +1,16 @@
+const svg = (body) => `<svg viewBox="0 0 64 64" aria-hidden="true">${body}</svg>`;
+const spool = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="8" y="4" width="32" height="8" rx="4" fill="#e9b870"/><rect x="12" y="12" width="24" height="24" fill="#ff8a1f"/><path d="M12 17h24M12 23h24M12 29h24" stroke="#fff3da" stroke-width="2.5"/><rect x="8" y="36" width="32" height="8" rx="4" fill="#e9b870"/></g>`;
+
+/** One flat felt-cut picture per item. */
+export const ITEM_ICONS = {
+  spool: svg(`${spool(6, 8, 1.05)}<path d="M44 46h16M48 54h12" stroke="#ffd23f" stroke-width="5" stroke-linecap="round"/>`),
+  triple: svg(spool(-2, 2, 0.78) + spool(27, 2, 0.78) + spool(12, 29, 0.78)),
+  pin: svg('<path d="M10 54 46 18" stroke="#8fa0bd" stroke-width="6" stroke-linecap="round"/><path d="M8 56l8-3-5-5z" fill="#5d6d8c"/><circle cx="48" cy="16" r="12" fill="#ff2f3f"/><circle cx="44" cy="12" r="3.5" fill="#fff"/>'),
+  moth: svg('<ellipse cx="17" cy="25" rx="15" ry="12" fill="#ffcf5a" transform="rotate(20 17 25)"/><ellipse cx="47" cy="25" rx="15" ry="12" fill="#ffcf5a" transform="rotate(-20 47 25)"/><ellipse cx="21" cy="43" rx="10" ry="8" fill="#ff8a3c"/><ellipse cx="43" cy="43" rx="10" ry="8" fill="#ff8a3c"/><ellipse cx="32" cy="34" rx="6" ry="17" fill="#7a5a3c"/><circle cx="29" cy="20" r="2.6" fill="#ff2f3f"/><circle cx="35" cy="20" r="2.6" fill="#ff2f3f"/>'),
+  yarn: svg('<circle cx="30" cy="32" r="23" fill="#ff4f6e"/><path d="M10 26q20-18 40 0M8 35q22-18 45 0M12 45q18-16 38 0M20 12q-8 22 6 42M34 9q-12 24 4 45" fill="none" stroke="#ffc2cd" stroke-width="3.5"/><path d="M50 46q14 2 8 14" fill="none" stroke="#ff4f6e" stroke-width="4"/>'),
+  beads: svg('<circle cx="22" cy="38" r="16" fill="#27d3e8"/><circle cx="45" cy="26" r="12" fill="#ff5fae"/><circle cx="46" cy="50" r="10" fill="#ffd23f"/><circle cx="16" cy="32" r="4.5" fill="#fff"/><circle cx="41" cy="22" r="3.5" fill="#fff"/><circle cx="43" cy="47" r="3" fill="#fff"/>'),
+  thimble: svg('<path d="M16 54 20 22q12-16 24 0l4 32z" fill="#cfe9ff"/><path d="M12 52h40v7H12z" fill="#7fb8e8"/><g fill="#7fb8e8"><circle cx="26" cy="26" r="2.6"/><circle cx="34" cy="23" r="2.6"/><circle cx="40" cy="29" r="2.6"/><circle cx="25" cy="36" r="2.6"/><circle cx="33" cy="33" r="2.6"/><circle cx="41" cy="39" r="2.6"/><circle cx="27" cy="45" r="2.6"/><circle cx="35" cy="43" r="2.6"/></g>'),
+  ripper: svg('<path d="M8 58 30 34" stroke="#e8303a" stroke-width="11" stroke-linecap="round"/><path d="M30 34 46 18" stroke="#8fa0bd" stroke-width="6"/><path d="M46 18 58 4M46 18l2 12 7 2" stroke="#8fa0bd" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="55" cy="32" r="4" fill="#e8303a"/>'),
+  gold: svg('<ellipse cx="14" cy="32" rx="8" ry="22" fill="#ffd23f"/><rect x="14" y="16" width="36" height="32" fill="#fff0a8"/><path d="M20 16v32M27 16v32M34 16v32M41 16v32" stroke="#e79a00" stroke-width="3.5"/><ellipse cx="50" cy="32" rx="8" ry="22" fill="#ffd23f"/><ellipse cx="50" cy="32" rx="3" ry="7" fill="#b06f00"/>'),
+  iron: svg('<path d="M6 48q4-20 30-20h20l4 20z" fill="#e8303a"/><path d="M4 48h58v8H4z" fill="#8fa0bd"/><path d="M26 28q0-14 14-14h12v14" fill="none" stroke="#33304a" stroke-width="6"/><path d="M14 20q-5-6 0-12M6 26q-5-6 0-12" stroke="#b8c8e0" stroke-width="3.5" fill="none" stroke-linecap="round"/>'),
+};

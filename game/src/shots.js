@@ -1,79 +1,58 @@
-// The screenshot scenes behind ?shot=start|play|end. Each one plays the real rules forward from a
-// fresh world for a fixed number of steps, steered by a simple autopilot (look ahead each way the
-// paddle could move, keep clear of blocks, chase the lowest coin when that is safe), so the frame
-// is what a short game really looks like and the same seed always gives the same frame.
-import { FIELD, PLAYER, STEP } from './config.js';
-import { EVENT_OVER, KIND_BLOCK } from './world.js';
-import { SCREEN_OVER, SCREEN_PLAY, SCREEN_TITLE } from './render.js';
+import { RACERS, SPEED_CLASSES } from './racers.js';
+import { trackById } from './tracks.js';
+import { buildCourse, pointOn, wrapSlot } from './course.js';
+import { STEP, createRace, stepRace } from './race.js';
+import { burstFor, drawRace, openRace, syncRace } from './view/stage.js';
+import { chaseKart } from './view/camera.js';
+import { buildHud, shout, showLamps, updateHud } from './hud.js';
 
-const START_SECONDS = 5;
-const PLAY_SECONDS = 26;
-const END_LIMIT_SECONDS = 600;
-/**
- * How far ahead, in seconds, the autopilot checks each way it could move: the play scene's pilot
- * looks well ahead and keeps all its lives; the end scene's looks only a moment ahead, so it is
- * caught out once the blocks speed up, as a hurried player is.
- */
-const HORIZON_PLAY = 0.7;
-const HORIZON_END = 0.25;
-const SAMPLE = 1 / 30;
-const DIRECTIONS = [0, -1, 1];
-/** Extra room, each side, it keeps between the paddle and a block. */
-const MARGIN = 10;
+/** Real moments from real races: a track, a seed, a racer, and the second at which to press the shutter. */
+const SHOTS = {
+  race: { track: 'picnic', seed: 4, you: 0, until: 52 },
+  grid: { track: 'doily', seed: 3, you: 0, until: -0.9, lens: 'grid', lamps: 3 },
+  cut: { track: 'corduroy', seed: 4, you: 0, until: 30 },
+  finish: { track: 'slipway', seed: 4, you: 0, until: 999, lens: 'flag' },
+};
 
-/** Seconds until moving in `direction` (-1, 0, 1) runs the paddle into a block; Infinity when it never does. */
-function timeToHit(state, direction, horizon) {
-  const player = state.player;
-  for (let t = SAMPLE; t <= horizon; t += SAMPLE) {
-    const x = Math.min(FIELD.width - player.width, Math.max(0, player.x + direction * PLAYER.speed * t));
-    for (let index = 0; index < state.items.length; index += 1) {
-      const item = state.items[index];
-      if (!item.active || item.kind !== KIND_BLOCK) continue;
-      const y = item.y + item.speed * t;
-      if (y + item.height > player.y && y < player.y + player.height && item.x < x + player.width + MARGIN && item.x + item.width > x - MARGIN) return t;
-    }
+/** Runs the race on autopilot to the chosen second, drawing the last stretch so sparks and cameras settle. */
+export function stageShot(name, { stage, menus, hudRoot }) {
+  const query = Object.fromEntries(new URLSearchParams(location.search));
+  const shot = { ...SHOTS[name], ...query };
+  for (const k of ['seed', 'you', 'until']) shot[k] = Number(shot[k]);
+  const course = buildCourse(trackById(shot.track));
+  const race = createRace({ course, racers: RACERS, speedClass: SPEED_CLASSES[Number(shot.speed ?? 1)], you: shot.you, seed: shot.seed });
+  openRace(stage, race);
+  const hud = buildHud(hudRoot, race, menus.portraits);
+  menus.hide();
+  hudRoot.hidden = false;
+  const you = race.karts[shot.you];
+  while (race.time < shot.until - 1.6 && race.phase !== 'done') { stepRace(race, null); race.events.length = 0; }
+  while (race.time < shot.until && race.phase !== 'done') {
+    stepRace(race, null);
+    race.events.splice(0).forEach((e) => burstFor(stage, e));
+    aim(stage, race, you, shot);
+    syncRace(stage, STEP, you);
   }
-  return Infinity;
+  drawRace(stage, 0, you);
+  if (shot.say) shout(hud, shot.say, { tone: shot.tone ?? 'seam', small: shot.small ?? '', time: 99 });
+  if (shot.lamps) showLamps(hud, shot.lamps === 'go' ? 'go' : Number(shot.lamps));
+  updateHud(hud);
+  document.documentElement.dataset.ready = 'yes';
+  window.shotRace = race;
 }
 
-/** Of the safe ways to move, the one toward the lowest coin (or the centre); else the one that is hit last. */
-function autopilot(state, horizon) {
-  const player = state.player;
-  let coin = null;
-  for (let index = 0; index < state.items.length; index += 1) {
-    const item = state.items[index];
-    if (item.active && item.kind !== KIND_BLOCK && (coin === null || item.y > coin.y)) coin = item;
-  }
-  const target = coin === null ? FIELD.width / 2 : coin.x + coin.width / 2;
-  const centre = player.x + player.width / 2;
-  const wanted = target > centre + 8 ? 1 : target < centre - 8 ? -1 : 0;
-  let best = wanted;
-  let bestTime = timeToHit(state, wanted, horizon);
-  for (let index = 0; index < DIRECTIONS.length && bestTime !== Infinity; index += 1) {
-    const time = timeToHit(state, DIRECTIONS[index], horizon);
-    if (time > bestTime) {
-      bestTime = time;
-      best = DIRECTIONS[index];
-    }
-  }
-  return best;
-}
-
-/**
- * Set `world` to the named scene (start, play or end; any other name is start) and return the
- * screen to draw over it and the best score to show.
- */
-export function stageShot(name, world) {
-  world.reset();
-  if (name !== 'play' && name !== 'end') {
-    for (let index = 0; index < START_SECONDS / STEP; index += 1) world.step(STEP, 0, true);
-    return { screen: SCREEN_TITLE, best: 0 };
-  }
-  const limit = name === 'end' ? END_LIMIT_SECONDS : PLAY_SECONDS;
-  const horizon = name === 'end' ? HORIZON_END : HORIZON_PLAY;
-  for (let index = 0; index < limit / STEP; index += 1) {
-    if (world.step(STEP, autopilot(world.state, horizon), false) & EVENT_OVER) break;
-  }
-  const over = world.state.lives === 0;
-  return { screen: over ? SCREEN_OVER : SCREEN_PLAY, best: world.state.score };
+function aim(stage, race, you, shot) {
+  const { camera } = stage;
+  if (!shot.lens) { chaseKart(camera, you, STEP); return; }
+  const { main } = race.course;
+  const place = {
+    grid: { eye: [6, 6.5, 5.2], look: [-9, -0.5, 0.6], fov: 50 },
+    flag: { eye: [-9, 5, 4.4], look: [6, 0, 2.4], fov: 58 },
+  }[shot.lens];
+  const [x, y, z] = pointOn(main, wrapSlot(main, place.eye[0]) + 0, place.eye[1]);
+  camera.lens.position.set(x, y + place.eye[2], z);
+  const [lx, ly, lz] = pointOn(main, wrapSlot(main, place.look[0]), place.look[1]);
+  camera.lens.fov = place.fov;
+  camera.lens.updateProjectionMatrix();
+  camera.lens.lookAt(lx, ly + place.look[2], lz);
 }
