@@ -17,7 +17,7 @@ export function buildHud(root, race, portraits) {
     <div class="laps patch"><small>Lap</small><b></b><time></time><p class="split"></p></div>
     <div class="map">${mapOf(race)}</div>
     <div class="needle"><div class="speed"><b></b> km/h</div><div class="seam"></div><div class="share"></div></div>
-    <div class="tension">${TENSIONS.map((t) => `<span><i></i>${t.name}</span>`).join('')}</div>
+    <div class="tension"><b>Drift boost</b>${TENSIONS.map((t) => `<span><i></i>${t.name}</span>`).join('')}</div>
     <div class="threat" hidden></div>
     <div class="shout" aria-hidden="true"></div>
     <div class="lamps" aria-hidden="true"></div>`;

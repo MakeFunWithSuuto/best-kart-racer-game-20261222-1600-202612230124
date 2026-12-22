@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { clothMaterial, sewTogether } from './cloth.js';
+import { bannerTexture, clothMaterial, sewTogether } from './cloth.js';
 
 /** Button tins to drive through, and every item once it is loose on the road. */
 export function buildNotions(course, felt) {
@@ -7,18 +7,35 @@ export function buildNotions(course, felt) {
   const wool = clothMaterial({ vertexColors: true, bumpMap: felt, bumpScale: 1.5, fuzz: 0.5, emissive: '#ffffff', emissiveIntensity: 0.06 });
   const tinShape = tinGeometry();
   const halo = new THREE.MeshBasicMaterial({ color: '#fff3a8', transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
+  const mystery = new THREE.SpriteMaterial({ map: bannerTexture(128, 128, paintMystery), fog: false });
   const tins = course.tins.map((tin) => {
     const mesh = new THREE.Mesh(tinShape, wool);
     mesh.position.set(tin.x, tin.y + 1.35, tin.z);
     mesh.castShadow = true;
     const ring = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.35, 28).rotateX(-Math.PI / 2), halo);
     ring.position.set(tin.x, tin.y + 0.1, tin.z);
-    group.add(mesh, ring);
-    return { tin, mesh, ring };
+    const sign = new THREE.Sprite(mystery);
+    sign.position.set(tin.x, tin.y + 3.5, tin.z);
+    sign.scale.setScalar(1.9);
+    group.add(mesh, ring, sign);
+    return { tin, mesh, ring, sign };
   });
   const gloss = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.05, emissive: '#ffffff', emissiveIntensity: 0.05 });
   const shapes = Object.fromEntries(Object.entries(LOOSE).map(([id, make]) => [id, sewTogether(make())]));
   return { group, tins, shapes, gloss, wool, loose: new Map() };
+}
+
+/** The mark that floats over a tin: something is in here, drive through to find out what. */
+function paintMystery(g, w, h) {
+  g.font = '118px "Bagel Fat One", sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.lineJoin = 'round';
+  g.lineWidth = 20;
+  g.strokeStyle = '#24264f';
+  g.fillStyle = '#ffd23f';
+  g.strokeText('?', w / 2, h / 2 + 4);
+  g.fillText('?', w / 2, h / 2 + 4);
 }
 
 /** A plump two-tone cube with a cream button on every face. */
@@ -52,9 +69,9 @@ const LOOSE = {
 /** Spins the tins, hides the taken ones and matches one mesh to each loose item. */
 export function syncNotions(notions, race, time) {
   const { group, tins, shapes, gloss, wool, loose } = notions;
-  tins.forEach(({ tin, mesh, ring }, i) => {
+  tins.forEach(({ tin, mesh, ring, sign }, i) => {
     const grown = tin.back > 0 ? Math.max(0, 1 - tin.back * 2.5) : 1;
-    mesh.visible = ring.visible = grown > 0;
+    mesh.visible = ring.visible = sign.visible = grown > 0;
     mesh.scale.setScalar(grown);
     mesh.rotation.y = time * 1.5 + i * 0.5;
     mesh.position.y = tin.y + 1.4 + Math.sin(time * 2.6 + i) * 0.16;
