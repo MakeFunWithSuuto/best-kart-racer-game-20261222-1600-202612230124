@@ -2,7 +2,7 @@ import { SPEED_CLASSES, RACERS } from './racers.js';
 import { CUPS, mirrored, trackById } from './tracks.js';
 import { buildCourse } from './course.js';
 import { STEP, createRace, finalStandings, stepRace } from './race.js';
-import { addGhost, burstFor, createStage, drawRace, openRace, takePortraits } from './view/stage.js';
+import { addGhost, burstFor, createStage, drawRace, keepPace, openRace, takePortraits } from './view/stage.js';
 import { chaseKart, circleKart, craneShot, flyGrid, tracksideShot } from './view/camera.js';
 import { buildHud, narrate, shout, showLamps, updateHud } from './hud.js';
 import { createMenus, cupScreen, helpScreen, pauseScreen, podiumScreen, racerScreen, resultsScreen, titleScreen, trackScreen } from './menus.js';
@@ -191,6 +191,7 @@ function frame(now) {
   }
   sound.follow(game.mode === 'race' && game.fly <= 0 ? focus : null, focus.lap === game.race.laps - 1);
   drawRace(stage, dt, focus);
+  keepPace(stage, dt);
 }
 
 /** Boot: fonts first (the banner is painted with them), then portraits, then the title or a staged picture. */

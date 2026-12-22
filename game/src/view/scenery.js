@@ -14,7 +14,7 @@ export function dressScenery(course, cloth, name, felt) {
   const wool = clothMaterial({ vertexColors: true, bumpMap: felt, bumpScale: 2, fuzz: 0.55 });
   for (const [kind, share] of Object.entries(PLANTING[name])) {
     const spots = free.splice(0, share);
-    group.add(...plant(PROPS[kind](cloth), wool, spots, kind, cloth, dice));
+    group.add(...plant(sewTogether(PROPS[kind], 0.2), wool, spots, kind, cloth, dice));
   }
   group.add(crowd(course, wool, ground, dice), ...buntingArches(course, cloth));
   if (cloth.sea) group.add(satinSea(cloth, ground));
@@ -32,27 +32,27 @@ const PLANTING = {
 };
 
 const PROPS = {
-  pompom: (c) => sewTogether([
+  pompom: [
     ['drum', '#b9793f', [0, 1.3, 0], [0.38, 1.4, 0.38]], ['ball', '#ffffff', [0, 4.3, 0], [2.3, 2.2, 2.3]], ['ball', '#ffffff', [1.3, 3.4, 0.5], 1.35], ['ball', '#ffffff', [-1.2, 3.5, -0.5], 1.45], ['ball', '#f2f2f2', [0.2, 6.1, 0.2], 1.3],
-  ]),
-  cone: () => sewTogether([
+  ],
+  cone: [
     ['drum', '#a8703c', [0, 0.8, 0], [0.42, 0.9, 0.42]], ['cone', '#e8e8e8', [0, 2.7, 0], [2.4, 1.6, 2.4]], ['cone', '#f4f4f4', [0, 4.4, 0], [1.9, 1.5, 1.9]], ['cone', '#ffffff', [0, 6.0, 0], [1.3, 1.4, 1.3]], ['ball', '#ffd23f', [0, 7.5, 0], 0.36],
-  ]),
-  button: () => sewTogether([
+  ],
+  button: [
     ['drum', '#3c8c46', [0, 0.7, 0], [0.09, 0.8, 0.09]], ['drum', '#ffffff', [0, 1.5, 0.05], [0.8, 0.12, 0.8], [1.15, 0, 0]], ['ring', '#f4f4f4', [0, 1.55, 0.12], [0.62, 0.62, 0.5], [-0.42, 0, 0]],
     ...[[-0.2, 0.16], [0.2, 0.16], [-0.2, -0.16], [0.2, -0.16]].map(([x, y]) => ['ball', '#33304a', [x, 1.55 + y, 0.2 - y * 0.4], 0.1]),
-  ]),
-  spool: (c) => sewTogether([
+  ],
+  spool: [
     ['drum', '#f1d3a0', [0, 0.35, 0], [2, 0.35, 2]], ['drum', '#ffffff', [0, 2.7, 0], [1.45, 2.1, 1.45]], ...[1.2, 1.9, 2.6, 3.3, 4.0].map((y) => ['ring', '#e9e9e9', [0, y, 0], [1.3, 1.3, 1], [Math.PI / 2, 0, 0]]), ['drum', '#f1d3a0', [0, 5.1, 0], [2, 0.35, 2]], ['drum', '#c99a5b', [0, 5.5, 0], [0.5, 0.1, 0.5]],
-  ]),
-  cushion: () => sewTogether([
+  ],
+  cushion: [
     ['soft', '#ffffff', [0, 1.3, 0], [2.7, 1.7, 2.7]], ['drum', '#ffe9b8', [0, 3.0, 0], [0.42, 0.1, 0.42]],
     ...[[1.2, 0.4], [-0.9, 1.1], [0.2, -1.3], [-1.3, -0.5], [0.9, 1.3]].flatMap(([x, z]) => [['drum', '#dfe6f0', [x, 3.4, z], [0.05, 0.9, 0.05], [z * 0.15, 0, -x * 0.15]], ['ball', '#ffd23f', [x * 1.12, 4.3, z * 1.12], 0.26]]),
-  ]),
-  needles: () => sewTogether([
+  ],
+  needles: [
     ['ball', '#ffffff', [0, 2.2, 0], 2.3], ...[0, 0.7, 1.4, 2.1].map((a) => ['ring', '#ececec', [0, 2.2, 0], [1.93, 1.93, 1.1], [a * 0.6, a, 0.4]]),
     ['drum', '#f1d3a0', [1.2, 4.3, 0], [0.16, 4, 0.16], [0, 0, -0.5]], ['ball', '#e8303a', [3.1, 7.8, 0], 0.42], ['drum', '#f1d3a0', [-1.2, 4.3, 0.5], [0.16, 4, 0.16], [0, 0, 0.5]], ['ball', '#19b5f1', [-3.1, 7.8, 0.5], 0.42],
-  ]),
+  ],
 };
 
 /** Height of the quilt anywhere: hugging the road nearby, rolling into puffs further out. */
@@ -196,7 +196,7 @@ function crowd(course, wool, ground, dice) {
     ['box', '#ffffff', [0, 0.55, 0], [0.5, 0.6, 0.42]], ['ball', '#ffffff', [0, 1.45, 0], 0.52], ['ball', '#ffffff', [-0.36, 1.95, 0], [0.2, 0.32, 0.14]], ['ball', '#ffffff', [0.36, 1.95, 0], [0.2, 0.32, 0.14]],
     ['ball', '#1b1a2a', [-0.18, 1.52, 0.47], 0.085], ['ball', '#1b1a2a', [0.18, 1.52, 0.47], 0.085], ['ball', '#fff6df', [0, 1.33, 0.46], [0.2, 0.14, 0.12]],
     ['ball', '#ffffff', [-0.62, 1.15, 0.05], [0.15, 0.42, 0.15], [0, 0, 0.7]], ['ball', '#ffffff', [0.62, 1.15, 0.05], [0.15, 0.42, 0.15], [0, 0, -0.7]],
-  ]);
+  ], 0.39);
   const seats = [];
   for (const side of [-1, 1]) for (let row = 0; row < 3; row++) for (let k = 0; k < 30; k++) {
     const slot = main.count - 16 + k * 1.05;
@@ -213,7 +213,6 @@ function crowd(course, wool, ground, dice) {
     mesh.setMatrixAt(i, m);
     mesh.setColorAt(i, c.set(RACERS[Math.floor(dice() * 8)].thread).lerp(new THREE.Color('#ffffff'), dice() * 0.35));
   });
-  mesh.castShadow = true;
   mesh.frustumCulled = false;
   group.add(mesh);
   const plank = [];

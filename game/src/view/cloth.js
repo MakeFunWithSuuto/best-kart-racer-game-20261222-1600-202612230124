@@ -247,14 +247,20 @@ export function pillow(soft = 0.5, seg = 18) {
   return geo;
 }
 
-const SHAPES = {
-  box: pillow(0.42), ball: new THREE.SphereGeometry(1, 20, 14), soft: pillow(0.7), cube: new THREE.BoxGeometry(2, 2, 2),
-  drum: new THREE.CylinderGeometry(1, 1, 2, 22), cone: new THREE.ConeGeometry(1, 2, 20), ring: new THREE.TorusGeometry(1, 0.22, 10, 26),
-  dome: new THREE.SphereGeometry(1, 22, 10, 0, Math.PI * 2, 0, Math.PI / 2), taper: new THREE.CylinderGeometry(0.72, 1, 2, 22),
-};
+/** The box of shapes, cut with n facets round. */
+const shapesOf = (n) => ({
+  box: pillow(0.42, n), ball: new THREE.SphereGeometry(1, n, Math.round(n * 0.7)), soft: pillow(0.7, n), cube: new THREE.BoxGeometry(2, 2, 2),
+  drum: new THREE.CylinderGeometry(1, 1, 2, n), cone: new THREE.ConeGeometry(1, 2, n), ring: new THREE.TorusGeometry(1, 0.22, Math.round(n * 0.45), n + 2),
+  dome: new THREE.SphereGeometry(1, n, Math.round(n * 0.45), 0, Math.PI * 2, 0, Math.PI / 2), taper: new THREE.CylinderGeometry(0.72, 1, 2, n),
+});
+const [FINE, PLAIN, TINY] = [20, 13, 8].map(shapesOf);
+const cutFor = (size) => (size > 0.55 ? FINE : size > 0.2 ? PLAIN : TINY);
 
-/** Sews coloured shapes into one mesh-ready geometry: [shape, colour, position, half-size, rotation]. */
-export function sewTogether(parts) {
+/**
+ * Sews coloured shapes into one mesh-ready geometry: [shape, colour, position, half-size, rotation].
+ * Small shapes get fewer facets. Lower `closeness` for things only seen from afar.
+ */
+export function sewTogether(parts, closeness = 1) {
   const out = { position: [], normal: [], uv: [], color: [] };
   const index = [];
   const m = new THREE.Matrix4();
@@ -263,7 +269,7 @@ export function sewTogether(parts) {
   const c = new THREE.Color();
   let base = 0;
   for (const [shape, colour, at = [0, 0, 0], size = [1, 1, 1], turn = [0, 0, 0]] of parts) {
-    const geo = SHAPES[shape];
+    const geo = cutFor(Math.max(...[size].flat()) * closeness)[shape];
     m.compose(new THREE.Vector3(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn)), new THREE.Vector3(...(Array.isArray(size) ? size : [size, size, size])));
     nm.getNormalMatrix(m);
     c.set(colour);

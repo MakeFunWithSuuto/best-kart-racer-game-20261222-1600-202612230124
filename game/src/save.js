@@ -37,4 +37,5 @@ export function keepGhost(save, trackId, time, trail) {
   return true;
 }
 
-export const medalCount = (save) => Object.values(save.medals).filter((m) => m > 0).length;
+/** Medals won on the twelve tracks. Mirrored tracks keep their own records and do not count here. */
+export const medalCount = (save) => Object.keys(save.medals).filter((key) => !key.includes('-mirror/')).length;

@@ -11,22 +11,22 @@ import { createCamera } from './camera.js';
 
 /** Owns the renderer and whatever race is currently on show. */
 export function createStage(canvas) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1;
-  const stage = { renderer, felt: feltBump(), camera: createCamera(1), set: null, clock: 0 };
-  const fit = () => {
+  const stage = { renderer, felt: feltBump(), camera: createCamera(1), set: null, clock: 0, pace: { time: 0, frames: 0, sharpness: 1 } };
+  stage.fit = () => {
     const w = innerWidth;
     const h = innerHeight;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75) * stage.pace.sharpness);
     renderer.setSize(w, h, false);
     stage.camera.lens.aspect = w / h;
     stage.camera.lens.updateProjectionMatrix();
   };
-  addEventListener('resize', fit);
-  fit();
+  addEventListener('resize', stage.fit);
+  stage.fit();
   return stage;
 }
 
@@ -92,7 +92,21 @@ function moveGhost({ root, trail }, time) {
 
 export function drawRace(stage, dt, focus) {
   syncRace(stage, dt, focus);
+  const eye = stage.camera.lens.position;
+  for (const { root } of stage.set.models) if (root.position.distanceTo(eye) < 4.4) root.visible = false; // never block the view
   stage.renderer.render(stage.set.scene, stage.camera.lens);
+}
+
+/** Trades sharpness for smoothness: after a slow second the picture is drawn with fewer pixels. */
+export function keepPace(stage, dt) {
+  const { pace } = stage;
+  pace.time += dt;
+  if (++pace.frames < 50) return;
+  if (pace.time / pace.frames > 1 / 42 && pace.sharpness > 0.5) {
+    pace.sharpness *= 0.82;
+    stage.fit();
+  }
+  pace.time = pace.frames = 0;
 }
 
 /** Brings the scene up to date with the race without drawing it. */

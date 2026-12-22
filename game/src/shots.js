@@ -8,10 +8,10 @@ import { buildHud, narrate, showLamps, updateHud } from './hud.js';
 
 /** Real moments from real races: a track, a seed, a racer, and the second at which to press the shutter. */
 const SHOTS = {
-  race: { track: 'slipway', seed: 2, you: 5, until: 64.6 },
+  race: { track: 'slipway', seed: 3, you: 5, until: 42.3 },
   grid: { track: 'doily', seed: 3, you: 0, until: -0.9, lens: 'grid', lamps: 3 },
-  cut: { track: 'bunting', seed: 4, you: 0, until: 38.6 },
-  finish: { track: 'grandhem', seed: 4, you: 0, past: 0.2, lens: 'flag' },
+  cut: { track: 'bunting', seed: 3, you: 4, until: 38.5 },
+  finish: { track: 'grandhem', seed: 3, you: 0, past: 0.2, lens: 'flag' },
 };
 const LEAD_IN = 1.6; // seconds simulated with sparks and camera before the picture
 

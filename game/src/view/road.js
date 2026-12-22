@@ -86,7 +86,7 @@ function pins(course, cloth, open) {
   const { main } = course;
   const spots = [];
   for (const side of [-1, 1]) for (let s = 0; s < main.count; s += 4) if (!open[side].has(s)) spots.push([s, side]);
-  const pin = sewTogether([['drum', '#dfe6f0', [0, 0.7, 0], [0.07, 0.75, 0.07]], ['ball', '#ffffff', [0, 1.55, 0], 0.34]]);
+  const pin = sewTogether([['drum', '#dfe6f0', [0, 0.7, 0], [0.07, 0.75, 0.07]], ['ball', '#ffffff', [0, 1.55, 0], 0.34]], 0.5);
   const mesh = new THREE.InstancedMesh(pin, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25 }), spots.length);
   const m = new THREE.Matrix4();
   const heads = [cloth.trim[0], '#fff6df', cloth.trees[3], cloth.trim[0]].map((c) => new THREE.Color(c));

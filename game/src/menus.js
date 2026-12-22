@@ -56,8 +56,7 @@ export function racerScreen(menus, save, done, back) {
     <div class="grid eight">${RACERS.map((r, i) => `<button data-do="pick" data-with="${i}" style="--c:${r.thread}" ${i === save.last.racer ? 'data-first' : ''}>
       <img src="${menus.portraits[i]}" alt=""><b>${r.name}</b>
       <span class="stats">Speed ${bars(r.speed)} Grip ${bars(r.grip)} Zip ${bars(r.zip)} Weight ${bars(r.weight)}</span><span>${r.line}</span></button>`).join('')}</div>
-    <div class="row">${SPEED_CLASSES.map((s, i) => `<button data-do="speed" data-with="${i}" class="pill ${i === save.last.speed ? 'on' : ''}"><b>${s.name}</b> ${s.note}</button>`).join('')}</div>
-    <button data-do="back">Back</button>`, {
+    <div class="row">${SPEED_CLASSES.map((s, i) => `<button data-do="speed" data-with="${i}" class="pill ${i === save.last.speed ? 'on' : ''}"><b>${s.name}</b> ${s.note}</button>`).join('')}<button data-do="back">Back</button></div>`, {
     pick: (i) => { save.last.racer = +i; save.keep(); done(); },
     speed: (i, b) => { save.last.speed = +i; save.keep(); b.parentElement.querySelectorAll('button').forEach((o) => o.classList.toggle('on', o === b)); },
     back,
