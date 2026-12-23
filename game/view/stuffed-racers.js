@@ -18,7 +18,7 @@ FLAME_SHAPE.userData.shared = true;
 
 /** Builds one stuffed racer and its kart; the thread on the rear bobbin is the seam it sews. */
 export function buildKart(racer, felt) {
-  const wool = clothMaterial({ vertexColors: true, bumpMap: felt, bumpScale: 1.6, fuzz: 0.5 });
+  const wool = clothMaterial({ vertexColors: true, bumpMap: felt, bumpScale: 1.6, fuzz: 0.5, emissive: '#ffffff', emissiveIntensity: 0 });
   const root = new THREE.Group();
   const body = new THREE.Group();
   root.add(body);
@@ -55,7 +55,7 @@ export function buildKart(racer, felt) {
   });
   body.add(dome, iron);
   root.scale.setScalar(1.12);
-  return { root, body, bobbin, driver, wheels, dome, iron, flames, roll: 0, sway: 0 };
+  return { root, wool, body, bobbin, driver, wheels, dome, iron, flames, roll: 0, sway: 0 };
 }
 
 function rearBobbin({ thread, dark }) {
@@ -141,6 +141,6 @@ export function poseKart(model, kart, time, dt) {
     f.scale.set(1, 1, 0.8 + 0.45 * Math.abs(Math.sin(time * 41 + i * 2)));
     f.children[0].material.color.set(FLAME[kart.boost.power > 9 ? 3 : kart.boost.power > 7 ? 2 : 1]);
   });
-  root.visible = !(kart.safe > 0 && kart.spin === 0 && Math.floor(time * 14) % 2 === 0);
+  model.wool.emissiveIntensity = kart.safe > 0 && kart.spin === 0 ? 0.3 + 0.25 * Math.sin(time * 16) : 0; // glows while nothing can touch it
   return tensionOf(kart);
 }

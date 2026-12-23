@@ -126,9 +126,16 @@ function namePlate(side) {
   return plate;
 }
 
+/** One turn of yarn round the ball: a ring tipped over, then slid `off` metres along its own axis. */
+function wind(colour, tip, turn, off) {
+  const axis = new THREE.Vector3(0, 0, off).applyEuler(new THREE.Euler(tip, turn, 0));
+  const round = Math.sqrt(18.2 ** 2 - off ** 2);
+  return ['ring', new THREE.Color(colour).lerp(new THREE.Color('#ffffff'), off % 8 ? 0.45 : 0.15), [axis.x, 17 + axis.y, axis.z], [round, round, 5], [tip, turn, 0]];
+}
+
 const GIANTS = {
   yarn: (colour) => [
-    ['ball', colour, [0, 17, 0], 19], ...[0, 0.5, 1, 1.5, 2, 2.5].map((a) => ['ring', a % 1 ? '#ffffff' : colour, [0, 17, 0], [16.2, 16.2, 9], [a * 0.7, a * 1.3, 0.4]]),
+    ['ball', colour, [0, 17, 0], 18], ...[[0.35, 0.2], [1.25, 1.3], [2.1, 2.5]].flatMap(([tip, turn]) => [-12, -8, -4, 0, 4, 8, 12].map((off) => wind(colour, tip, turn, off))),
     ['drum', '#f1d3a0', [10, 36, 0], [1.3, 26, 1.3], [0, 0, -0.5]], ['ball', '#e8303a', [23, 59, 0], 3.2], ['drum', '#f1d3a0', [-10, 36, 4], [1.3, 26, 1.3], [0, 0, 0.5]], ['ball', '#19b5f1', [-23, 59, 4], 3.2],
   ],
   spool: (colour) => [
