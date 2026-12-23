@@ -1,4 +1,5 @@
 import { CUPS, trackById } from '../tracks/all-tracks-and-cups.js';
+import { bestRun } from '../app/medals-and-best-laps.js';
 import { SPEED_CLASSES } from '../racers/speed-and-grip.js';
 import { clock, ordinal } from '../maths.js';
 
@@ -22,7 +23,7 @@ export function trackScreen(menus, save, { heading, solo = false }, done, back) 
   const speed = SPEED_CLASSES[save.last.speed].id;
   const card = (id) => {
     const t = trackById(id);
-    const best = solo ? save.ghosts[id]?.time : save.laps[`${id}/${speed}`];
+    const best = solo ? bestRun(save, id, save.last.speed)?.time :save.laps[`${id}/${speed}`];
     return `<button data-do="pick" data-with="${id}" class="track ${t.cloth}" title="${t.note}">${thumb(t)}<b>${t.name}</b><small class="${medalOf(save, id, speed)}">${best ? `Best ${solo ? 'run' : 'lap'} ${clock(best)}` : 'Not raced yet'}</small></button>`;
   };
   menus.show('sheet tracks', `

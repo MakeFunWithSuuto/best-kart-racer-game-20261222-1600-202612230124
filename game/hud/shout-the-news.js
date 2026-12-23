@@ -53,5 +53,5 @@ export function narrate(hud, event) {
 }
 
 function showSplit(hud, took, best) {
-  hud.el.split.textContent = took <= best ? `${clock(took)} best lap` : `${clock(took)}  +${(took - best).toFixed(2)}`;
+  hud.el.split.textContent = took <= best ? `${clock(took)} best` : `${clock(took)}  +${(took - best).toFixed(2)}`;
 }

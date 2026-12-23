@@ -1,7 +1,9 @@
 import { $, game, menus, save, stage } from './session.js';
 import { startRace } from './start-a-race.js';
 import { pickDuoTrack, showDrawing, showTitle } from './game-modes.js';
-import { keepGhost, recordRace } from './medals-and-best-laps.js';
+import { bestRun, keepGhost, recordRace } from './medals-and-best-laps.js';
+import { packChallenge } from './challenge-links.js';
+import { copyLink } from './copy-a-link.js';
 import { podiumScreen, resultsScreen } from '../menus/results-and-podium-screen.js';
 import { finalStandings } from '../race/gaps-in-seconds.js';
 import { CUPS, TRACKS } from '../tracks/all-tracks-and-cups.js';
@@ -16,8 +18,11 @@ function keepRecords({ race, setup, trail }) {
   const you = race.karts[race.you];
   const news = [];
   if (race.solo) {
-    const fresh = !setup.mirror && keepGhost(save, setup.trackId, you.finished, trail);
-    return [fresh ? 'New best run. Your ghost now drives this line.' : `Best run ${clock(save.ghosts[setup.trackId]?.time)}.`];
+    if (setup.mirror) return ['Inside out runs are not kept.'];
+    const fresh = keepGhost(save, setup.trackId, save.last.speed, { racer: you.racer.index, time: you.finished, trail });
+    if (race.ghost) news.push(`${Math.abs(you.finished - race.ghost.time).toFixed(2)} seconds ${you.finished < race.ghost.time ? 'faster' : 'off'}.`);
+    news.push(fresh ? 'New best run. Your ghost now drives this line.' : `Best run ${clock(bestRun(save, setup.trackId, save.last.speed).time)}.`);
+    return news;
   }
   const speed = SPEED_CLASSES[save.last.speed].id;
   const { newLap, newMedal, medal } = recordRace(save, { trackId: race.course.track.id, speed, place: you.finalPlace, bestLap: you.bestLap });
@@ -45,7 +50,8 @@ export function finishRace() {
   $('hud').hidden = true;
   makeRoom(stage);
   game.mode = 'results';
-  resultsScreen(menus, { race, rows, news, points: cup?.points, last: lastRound && !setup.duo }, {
+  resultsScreen(menus, { race, rows, news, points: cup?.points, last: lastRound && !setup.duo, canDare: setup.solo && !setup.mirror }, {
+    dare: (_, button) => copyLink(`c=${packChallenge({ trackId: setup.trackId, speed: save.last.speed, ...bestRun(save, setup.trackId, save.last.speed) })}`, button),
     next: () => {
       if (setup.duo) return pickDuoTrack();
       if (setup.own) return showDrawing();

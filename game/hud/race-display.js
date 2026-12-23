@@ -3,6 +3,7 @@ import { drawOwnSeam, mapOf, moveDots } from './track-map.js';
 import { drawItemPatch } from './item-patch.js';
 import { payingNow } from './what-your-driving-earns.js';
 import { showGaps } from './gaps-to-rivals.js';
+import { showGhostGap } from './gap-to-the-ghost.js';
 import { showThreat } from './incoming-warning.js';
 import { TENSIONS, tensionOf } from '../kart/drift-boost.js';
 import { players } from '../race/one-or-two-players.js';
@@ -27,7 +28,7 @@ function buildHud(root, race, portraits, seat) {
     <div class="tags" aria-hidden="true"></div>
     <div class="tension"><b>Drift boost</b>${TENSIONS.map((t) => `<span>${t.name} <i>+${Math.round(t.power * 3.6)}</i></span>`).join('')}</div>
     <div class="where">
-      <div class="place"><b></b><i></i><u>${race.solo ? '' : `/${race.karts.length}`}</u></div>
+      <div class="place"><b></b><i></i><u>${race.ghost ? '/2' : race.solo ? '' : `/${race.karts.length}`}</u></div>
       <div class="laps"><b></b><time></time><p class="split"></p></div>
     </div>
     <div class="pay"><small></small><b></b></div>
@@ -55,7 +56,7 @@ function buildHud(root, race, portraits, seat) {
 export function updateHud(hud) {
   const { race, el } = hud;
   const you = race.karts[hud.seat];
-  put(hud, 'place', you.place, (p) => { el.place.textContent = p; el.tail.textContent = ordinal(p).slice(-2); });
+  put(hud, 'place', hud.place ?? you.place, (p) => { el.place.textContent = p; el.tail.textContent = ordinal(p).slice(-2); });
   put(hud, 'lap', Math.min(race.laps, you.lap + 1), (n) => { el.lap.innerHTML = `Lap ${n}<s>/${race.laps}</s>`; el.lap.parentElement.classList.toggle('last', n === race.laps); });
   put(hud, 'time', clock(Math.max(0, you.finished || race.time)), (t) => { el.time.textContent = t; });
   put(hud, 'speed', Math.round(Math.abs(you.speed) * 3.6), (s) => { el.speed.textContent = s; });
@@ -67,7 +68,8 @@ export function updateHud(hud) {
     el.bars.forEach((b, i) => b.classList.toggle('full', n > i));
   });
   showThreat(hud, you);
-  if (!race.solo) showGaps(hud, you);
+  if (race.solo) showGhostGap(hud, you);
+  else showGaps(hud, you);
   moveDots(hud);
   drawOwnSeam(hud, you);
   if (hud.shoutUntil && race.time > hud.shoutUntil) { el.shout.className = 'shout'; hud.shoutUntil = 0; }

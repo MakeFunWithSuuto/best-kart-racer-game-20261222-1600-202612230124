@@ -43,7 +43,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .laps time { font-size: calc(2.5 * var(--u)); font-variant-numeric: tabular-nums; }
 .laps.last b { background: var(--cherry); color: #fff; }
 .split:empty { display: none; }
-.split { padding: calc(0.2 * var(--u)) calc(1 * var(--u)); border-radius: calc(2 * var(--u)); background: var(--ink); font-size: calc(1.6 * var(--u)); white-space: nowrap; }
+.split { position: absolute; left: calc(22.5 * var(--u)); bottom: calc(5.4 * var(--u)); padding: calc(0.2 * var(--u)) calc(1 * var(--u)); border-radius: calc(2 * var(--u)); background: var(--ink); font-size: calc(1.6 * var(--u)); white-space: nowrap; }
 .speed { font-size: calc(2.4 * var(--u)); line-height: 0.82; white-space: nowrap; }
 .speed b { font-size: calc(7.6 * var(--u)); font-weight: 400; }
 .pack { display: grid; gap: calc(0.4 * var(--u)); width: calc(21 * var(--u)); padding: calc(0.8 * var(--u)) calc(1.1 * var(--u)); border-radius: calc(1.2 * var(--u)); background: rgb(36 38 79 / 0.78); font-size: calc(1.7 * var(--u)); line-height: 1; }
@@ -206,4 +206,7 @@ h1 span + span { color: var(--cream); margin-left: calc(6 * var(--u)); }
 .results nav, .pause nav { display: flex; gap: calc(1 * var(--u)); margin-top: calc(1.6 * var(--u)); color: var(--ink); }
 .news { margin-top: calc(1.4 * var(--u)); font-size: calc(1.8 * var(--u)); }
 #menu.pause { inset: auto; left: 50%; top: 50%; translate: -50% -50%; border-radius: calc(1.6 * var(--u)); outline: calc(0.22 * var(--u)) dashed var(--ink); outline-offset: calc(-0.8 * var(--u)); box-shadow: 0 0 0 200vmax rgb(20 20 50 / 0.45); }
+#menu.dare { width: calc(56 * var(--u)); padding-left: calc(20 * var(--u)); }
+.dare img { position: absolute; left: calc(3 * var(--u)); top: 50%; translate: 0 -50%; width: calc(14 * var(--u)); border-radius: calc(1.6 * var(--u)); border: calc(0.5 * var(--u)) solid var(--c); }
+.dare p { margin-top: calc(0.8 * var(--u)); font-size: calc(1.9 * var(--u)); }
 @media (prefers-reduced-motion: reduce) { *, ::before { animation: none !important; transition: none !important; } }

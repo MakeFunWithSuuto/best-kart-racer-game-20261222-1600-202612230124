@@ -10,7 +10,7 @@ export function titleScreen(menus, save, go) {
       <button data-do="cup" data-first><b>Race a cup</b><span>Three tracks, points, a trophy</span></button>
       <button data-do="single"><b>Single race</b><span>Any of ${TRACKS.length} tracks, or inside out</span></button>
       <button data-do="duo"><b>Two players</b><span>Side by side on one screen</span></button>
-      <button data-do="trial"><b>Time trial</b><span>Alone against your ghost</span></button>
+      <button data-do="trial"><b>Time trial</b><span>Beat your ghost, dare a friend</span></button>
       <button data-do="draw"><b>Draw a track</b><span>Chalk a loop, then race it</span></button>
       <button data-do="help"><b>How to sew</b><span>Keys, items, zip cuts</span></button>
     </nav>

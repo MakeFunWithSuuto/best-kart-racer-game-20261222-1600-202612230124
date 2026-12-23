@@ -28,11 +28,13 @@ export function recordRace(save, { trackId, speed, place, bestLap }) {
   return { newLap, newMedal, medal };
 }
 
-/** A time-trial ghost is a list of [x, y, z, heading] taken ten times a second. */
-export function keepGhost(save, trackId, time, trail) {
-  const old = save.ghosts[trackId];
-  if (old && old.time <= time) return false;
-  save.ghosts[trackId] = { time, trail };
+/** Your best time trial on a track at one speed: { racer, time, trail }. A trail is a list of [x, y, z, heading] taken ten times a second. */
+export const bestRun = (save, trackId, speed) => save.ghosts[`${trackId}/${speed}`];
+
+/** Keeps a run as your ghost if it beats the old one. */
+export function keepGhost(save, trackId, speed, run) {
+  if (bestRun(save, trackId, speed)?.time <= run.time) return false;
+  save.ghosts[`${trackId}/${speed}`] = run;
   save.keep();
   return true;
 }

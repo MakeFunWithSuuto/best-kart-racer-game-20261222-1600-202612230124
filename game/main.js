@@ -1,7 +1,7 @@
 import { STEP, stepRace } from './race/race-loop.js';
 import { $, driver, game, menus, save, sound, stage } from './app/session.js';
 import { FLY_TIME, startRace } from './app/start-a-race.js';
-import { showDrawing, showTitle } from './app/game-modes.js';
+import { openAddress, showDrawing, showTitle } from './app/game-modes.js';
 import { finishRace } from './app/results-and-cup-points.js';
 import { reactTo } from './app/react-to-the-race.js';
 import { DUCK, stageShot } from './app/screenshots.js';
@@ -102,9 +102,8 @@ async function boot() {
     document.documentElement.dataset.ready = 'yes';
   } else if (shot) stageShot(shot, { stage, menus, hudRoot: $('hud') });
   else {
-    const link = unpackPattern(location.hash.replace('#p=', ''));
-    if (link) showDrawing(link);
-    else showTitle();
+    openAddress();
+    addEventListener('hashchange', openAddress);
     requestAnimationFrame(frame);
   }
 }

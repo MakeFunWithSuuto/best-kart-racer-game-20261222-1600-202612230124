@@ -1,4 +1,5 @@
 import { CLOTH_NAMES, packPattern, sewPattern, traceLoop } from './loop-to-track.js';
+import { copyLink, forgetLink } from '../app/copy-a-link.js';
 import { findBends } from '../tracks/named-bends.js';
 import { ROAD_TRICKS } from '../tracks/road-tricks.js';
 
@@ -25,12 +26,8 @@ export function drawScreen(menus, save, { show, race, trial, back, spec }) {
     race: () => now.track && race(now.track),
     trial: () => now.track && trial(now.track),
     cloth: (cloth) => { now.cloth = cloth; if (now.spec) settle({ ...now.spec, cloth }); else markCloth(); },
-    link: async (_, button) => {
-      const url = `${location.origin}${location.pathname}#p=${packPattern(now.spec)}`;
-      history.replaceState(null, '', url);
-      try { await navigator.clipboard.writeText(url); button.textContent = 'Link copied'; } catch { button.textContent = 'Link is in the address bar'; }
-    },
-    back: () => { history.replaceState(null, '', location.pathname + location.search); back(); },
+    link: (_, button) => copyLink(`p=${packPattern(now.spec)}`, button),
+    back: () => { forgetLink(); back(); },
   });
   const $ = (q) => document.querySelector(`#menu ${q}`);
   const [paper, chalk, picture, facts] = ['.paper', '.chalk', '.paper g', '.facts'].map($);

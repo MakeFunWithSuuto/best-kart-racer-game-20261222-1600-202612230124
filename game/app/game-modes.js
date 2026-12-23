@@ -1,5 +1,9 @@
 import { $, applyOptions, game, menus, save, stage } from './session.js';
 import { runPack, startRace } from './start-a-race.js';
+import { unpackChallenge } from './challenge-links.js';
+import { forgetLink } from './copy-a-link.js';
+import { unpackPattern } from '../draw-a-track/loop-to-track.js';
+import { challengeScreen } from '../menus/challenge-screen.js';
 import { titleScreen } from '../menus/title-screen.js';
 import { helpScreen } from '../menus/how-to-play-screen.js';
 import { racerScreen } from '../menus/pick-racer-screen.js';
@@ -38,6 +42,30 @@ export function showDrawing(spec) {
   makeRoom(stage, { left: 0.5 });
   const start = (solo) => (own) => racerScreen(menus, save, () => startRace({ own, trackId: own.id, solo }), () => showDrawing());
   drawScreen(menus, save, { show: (track) => runPack(track, 9), race: start(false), trial: start(true), back: showTitle, spec });
+}
+
+/** Somebody sent you their ghost. The pack runs their road behind the invitation. */
+function showChallenge(dare) {
+  Object.assign(game, { mode: 'title', cup: null, huds: [], paused: false });
+  makeRoom(stage);
+  runPack(dare.track, 9);
+  const { track, trackId } = dare;
+  const own = trackId.startsWith('own-') ? track : undefined;
+  const invite = () => challengeScreen(menus, dare, {
+    race: () => racerScreen(menus, save, () => { forgetLink(); startRace({ own, trackId, solo: true, dare }); }, invite),
+    back: () => { forgetLink(); showTitle(); },
+  });
+  invite();
+}
+
+/** Opens what the address points at: a challenge, a drawn track, or the title. */
+export function openAddress() {
+  const [kind, code = ''] = location.hash.slice(1).split('=');
+  const dare = kind === 'c' && unpackChallenge(code);
+  const pattern = kind === 'p' && unpackPattern(code);
+  if (dare) showChallenge(dare);
+  else if (pattern) showDrawing(pattern);
+  else showTitle();
 }
 
 function startCup(index) {

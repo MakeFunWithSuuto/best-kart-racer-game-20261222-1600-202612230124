@@ -39,7 +39,8 @@ With two players the left half of the screen drives with W A S D, Space and E, a
 - Sixteen racers in eight kart bodies, each with its own speed, grip, zip and weight. Twelve start every race, and you start eighth.
 - Fourteen items, from the Pin Dart to the Steam Iron. Racers at the back draw stronger ones. One hit is one spin, then nothing can touch you for two seconds.
 - Three drift tensions, slipstreams, elastic boost pads and a timed launch.
-- Eight cups, single races, and time trials against your own ghost. Medals and best laps are kept in your browser.
+- Time trials against your own ghost, with a running gap. "Dare a friend" packs your best run into a link, on any of the 24 tracks or one you drew. Whoever opens it races your ghost at the same speed. No server is involved: the whole run is in the link.
+- Eight cups and single races. Medals and best laps are kept in your browser.
 
 ## How the code is laid out
 
