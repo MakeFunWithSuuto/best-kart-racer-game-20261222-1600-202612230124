@@ -1,0 +1,49 @@
+import { pointOn, wrapSlot } from '../tracks/road-geometry.js';
+import { clamp } from '../maths.js';
+
+/** The spot a rival steers for: its own seam where it has one, else its lane beside the chalk line, or the mouth of a zip cut. */
+export function aimPoint(race, kart, mind, ahead) {
+  const { main, roads } = race.course;
+  if (kart.roadId !== 0) {
+    const cut = roads[kart.roadId];
+    const s = kart.slot + ahead;
+    if (s < cut.count - 1) return flat(pointOn(cut, s, 0));
+    return flat(pointOn(main, cut.to + (s - cut.count + 1), 0));
+  }
+  if (mind.cut) {
+    const gap = wrapSlot(main, mind.cut.from - Math.floor(kart.slot) + 6) - 6;
+    if (gap < ahead) return flat(pointOn(mind.cut, clamp(ahead - gap + 2, 0, mind.cut.count - 1), 0));
+  }
+  const s = wrapSlot(main, Math.floor(kart.slot) + ahead);
+  const own = race.seams[0][kart.id];
+  let right = main.line[s] + mind.lane * (1 - Math.min(0.35, Math.abs(main.lineBend[s]) * 14));
+  if (own.stitches[s]) right = own.right[s];
+  right = dodge(race, kart, right);
+  return flat(pointOn(main, s, clamp(right, -main.half + 1.3, main.half - 1.3)));
+}
+
+const flat = (p) => [p[0], p[2]];
+
+/** How hard the road turns over the next stretch. Positive bends right. */
+export function bendAhead(race, kart, from, to) {
+  const { main } = race.course;
+  if (kart.roadId !== 0) return 0;
+  let sum = 0;
+  for (let k = from; k < to; k++) sum += main.bend[wrapSlot(main, Math.floor(kart.slot) + k)];
+  return sum / (to - from);
+}
+
+/** Steers round beads and slower karts. */
+function dodge(race, kart, right) {
+  for (const s of race.shots) {
+    if (s.type !== 'beads' || s.roadId !== kart.roadId) continue;
+    const gap = wrapSlot(race.course.main, Math.floor(s.slot - kart.slot));
+    if (gap < 12 && Math.abs(s.right - right) < 2) right += s.right > right ? -2.6 : 2.6;
+  }
+  for (const k of race.karts) {
+    const gap = k.metres - kart.metres;
+    if (k === kart || gap < 1 || gap > 9 || k.speed > kart.speed + 1) continue;
+    if (Math.abs(k.right - right) < 2) right += k.right > right ? -2.4 : 2.4;
+  }
+  return right;
+}

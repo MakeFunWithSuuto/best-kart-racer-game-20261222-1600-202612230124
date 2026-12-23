@@ -42,7 +42,20 @@ With two players the left half of the screen drives with W A S D, Space and E, a
 
 ## How the code is laid out
 
-`game/src/race.js` steps the race at 60 ticks a second and knows nothing about drawing. `kart.js`, `seams.js`, `bends.js`, `items.js` and `rivals.js` hold its rules, and `course.js` turns the outlines in `tracks.js` into road. `pattern.js` turns a chalk loop into a track, and `draw.js` is the screen you draw it on. `tally.js` counts the tracks, bends and items from those same tables for the line at the foot of the screen. Everything in `game/src/view/` reads that state and draws it.
+Each file under `game/` does one job and is named after it. `game/race/race-loop.js` steps the race at 60 ticks a second and knows nothing about drawing. The folders around it split the work.
+
+| Folder | What it holds |
+| --- | --- |
+| `race/` | The loop, the starting grid, laps and the finish, places |
+| `kart/` | Steering, drift boost, seams, slipstreams, bumps |
+| `items/` | The fourteen items, who draws which, and what a hit does |
+| `rivals/` | How the eleven rivals steer, take zip cuts and use items |
+| `tracks/` | The 24 outlines by cloth world, and the code that turns an outline into road |
+| `racers/` | The sixteen racers, their speed and grip |
+| `draw-a-track/` | The chalk screen, and the code that turns a loop into a track |
+| `hud/`, `menus/` | What you read during a race and between races |
+| `view/` | Everything drawn in 3D. It reads the race and never changes it. |
+| `app/` | Game modes, saved medals, input, sound and the screenshots |
 
 The screenshots are single frames of real races. Open `/?shot=race`, `/?shot=duo`, `/?shot=draw` or `/?shot=finish` to draw them again.
 

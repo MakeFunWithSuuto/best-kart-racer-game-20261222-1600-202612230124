@@ -1,0 +1,39 @@
+import { SEAM_SPEED } from '../kart/seam-stitches.js';
+import { secondsApart } from '../race/gaps-in-seconds.js';
+import { nextBend } from '../tracks/named-bends.js';
+import { SLOT } from '../tracks/road-geometry.js';
+
+/** The one line that says what your driving is worth right now: [tone, why, what]. */
+export function payingNow(hud, you) {
+  const { race, earned } = hud;
+  const speed = (n) => `+${Math.round(n * 3.6)} km/h`;
+  if (race.phase === 'lights') return ['neat', 'Launch on the second light', '+25 km/h'];
+  if (earned && race.time < earned.until) return earned.words;
+  if (you.roadId !== 0) {
+    const cut = race.course.roads[you.roadId];
+    return ['good', 'Zip cut: boost through it', `${Math.round(cut.span - cut.count * SLOT)} m shorter`];
+  }
+  if (you.magnet > 0) return ['good', 'Pin Magnet', `Hauled in ${speed(6)}`];
+  if (you.stitches > 0) return ['seam', `Riding your ${['', 'single', 'double', 'triple'][you.stitches]} seam`, speed(SEAM_SPEED[you.stitches])];
+  if (you.drift.dir !== 0) return ['sewing', 'Sewing your seam for next lap', speed(SEAM_SPEED[1])];
+  if (you.draft > 0.7) return ['good', 'Tucked in the slipstream', speed(1.8)];
+  const ahead = nextBend(race, you);
+  if (ahead && ahead.gap < 90) return ['plain', `Hold the chalk line in ${Math.ceil(ahead.gap / 10) * 10} m`, ahead.bend.name];
+  return ['plain', 'Drift to sew a seam', 'Ride it next lap'];
+}
+
+/** Holds a line on screen for a couple of seconds after you earn it. */
+export function earn(hud, tone, why, what) {
+  hud.earned = { words: [tone, why, what], until: hud.race.time + 2.2 };
+}
+
+/** The winning margin, or the gap to the winner. */
+export function earnFinish(hud, kart, place) {
+  const { race } = hud;
+  if (race.solo) return;
+  const chaser = race.order.find((k) => k !== kart && !k.finished);
+  const first = race.karts.find((k) => k.finalPlace === 1);
+  if (place === 1) earn(hud, 'neat', 'You cross the line first', chaser ? `Won by ${secondsApart(chaser, kart).toFixed(1)} s` : 'You win');
+  else earn(hud, 'plain', `${first.racer.name} won it`, `${(kart.finished - first.finished).toFixed(1)} s off the win`);
+  hud.earned.until += 9;
+}
