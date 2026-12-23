@@ -1,24 +1,26 @@
 import { put } from './write-what-changed.js';
 
-/** Pins a place and a name over every rival close enough to matter. `lens` is the camera the race is seen through. */
+/** Pins a place and a name over the rivals close enough to matter, nearest first. A tag that would cover another stays away. */
 export function pinTags(hud, lens) {
   const { race, tags } = hud;
-  const you = race.karts[hud.seat];
+  if (!tags.length) return;
   const { clientWidth: wide, clientHeight: tall } = hud.root;
+  const letter = Math.min(wide / 90, tall * 0.016); // close to one letter of a full-size tag
   const spot = lens.position.clone();
-  race.karts.forEach((k, i) => {
-    const tag = tags[i];
-    if (!tag) return;
-    const far = Math.hypot(k.x - lens.position.x, k.z - lens.position.z);
-    spot.set(k.x, k.y + 3.9, k.z).project(lens);
+  const near = race.karts.map((kart, i) => ({ kart, tag: tags[i], i, far: Math.hypot(kart.x - lens.position.x, kart.z - lens.position.z) })).sort((a, b) => a.far - b.far);
+  const taken = [];
+  for (const { kart, tag, i, far } of near) {
+    spot.set(kart.x, kart.y + 3.9, kart.z).project(lens);
+    const x = ((spot.x + 1) / 2) * wide;
+    const y = ((1 - spot.y) / 2) * tall;
+    const scale = Math.max(0.62, Math.min(1, 17 / far));
     const inView = far > 6 && far < 62 && spot.z < 1 && Math.abs(spot.x) < 0.96 && !(spot.x > 0.46 && spot.y > 0.24);
-    const seen = k !== you && inView && race.time > 0 && !hiddenByLeader(race, k, you);
-    tag.hidden = !seen;
-    if (!seen) return;
-    put(hud, `tag${i}`, k.place, () => { tag.innerHTML = `<b>${k.place}</b>${k.racer.name}`; });
-    tag.style.transform = `translate(-50%, -100%) translate(${((spot.x + 1) / 2) * wide}px, ${((1 - spot.y) / 2) * tall}px) scale(${Math.max(0.62, Math.min(1, 17 / far))})`;
-  });
+    const half = (kart.racer.name.length * 0.55 + 2.4) * letter * scale;
+    const covers = taken.some((t) => Math.abs(t.x - x) < t.half + half && Math.abs(t.y - y) < 3.4 * letter);
+    tag.hidden = kart.id === hud.seat || race.time <= 0 || !inView || covers;
+    if (tag.hidden) continue;
+    taken.push({ x, y, half });
+    put(hud, `tag${i}`, kart.place, () => { tag.innerHTML = `<b>${kart.place}</b>${kart.racer.name}`; });
+    tag.style.transform = `translate(-50%, -100%) translate(${x}px, ${y}px) scale(${scale})`;
+  }
 }
-
-/** Two karts nose to tail share one tag, the one of the kart in front. */
-const hiddenByLeader = (race, k, you) => race.karts.some((o) => o !== k && o !== you && o.place < k.place && Math.abs(o.metres - k.metres) < 5 && Math.abs(o.right - k.right) < 2.4);

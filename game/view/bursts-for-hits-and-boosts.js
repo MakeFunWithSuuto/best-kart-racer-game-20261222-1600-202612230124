@@ -31,12 +31,12 @@ export function burstFor(stage, event) {
   const at = [k.x, k.y + 1, k.z];
   if (event.type === 'spin') {
     throwSparks(sparks, 'star', 14, at, { colour: '#ffe14d', speed: 7, up: 8, size: 0.75, life: 0.9, fall: 9 });
-    throwSparks(sparks, 'puff', 12, at, { colour: '#ffffff', speed: 5, up: 4, size: 1.6, life: 0.6 });
+    throwSparks(sparks, 'puff', 7, [k.x, k.y + 0.2, k.z], { colour: '#ffffff', speed: 7, up: 1.5, size: 0.9, life: 0.4 });
     shakeFor(stage, k, 1);
   } else if (event.type === 'tin') {
     for (const colour of ['#ff3f8e', '#ffd23f', '#fffaf0']) throwSparks(sparks, 'star', 5, at, { colour, speed: 6, up: 7, size: 0.5, life: 0.6, fall: 10 });
   } else if (event.type === 'boost') {
-    throwSparks(sparks, 'puff', 9, at, { colour: TENSION_COLOURS[event.level], speed: 4, up: 2, size: 1.1, life: 0.4 });
+    throwSparks(sparks, 'puff', 6, [k.x, k.y + 0.3, k.z], { colour: TENSION_COLOURS[event.level], speed: 5, up: 1.2, size: 0.75, life: 0.35 });
   } else if (event.type === 'snip') {
     throwSparks(sparks, 'snip', 16, [k.x, k.y + 0.4, k.z], { colour: stage.set.race.karts[event.loser].racer.thread, speed: 5, up: 6, size: 0.6, life: 0.7, fall: 9 });
   } else if (event.type === 'land' || event.type === 'bump') {

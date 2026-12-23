@@ -15,7 +15,7 @@ export function payingNow(hud, you) {
     return ['good', 'Zip cut: boost through it', `${Math.round(cut.span - cut.count * SLOT)} m shorter`];
   }
   const trick = nextTrick(race.course, you);
-  if (trick && trick.gap < 70) return ['warn', `${ROAD_TRICKS[trick.trick.type].name} in ${Math.ceil(trick.gap / 10) * 10} m`, 'Shave past it'];
+  if (trick && trick.gap > 8 && trick.gap < 55 && you.spin <= 0) return ['warn', `${ROAD_TRICKS[trick.trick.type].name} in ${Math.ceil(trick.gap / 10) * 10} m`, 'Shave past it'];
   if (you.magnet > 0) return ['good', 'Pin Magnet', `Hauled in ${speed(6)}`];
   if (you.stitches > 0) return ['seam', `Riding your ${['', 'single', 'double', 'triple'][you.stitches]} seam`, speed(SEAM_SPEED[you.stitches])];
   if (you.drift.dir !== 0) return ['sewing', 'Sewing your seam for next lap', speed(SEAM_SPEED[1])];

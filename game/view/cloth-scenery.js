@@ -142,7 +142,7 @@ function sky(cloth) {
 }
 
 function cottonClouds(cloth, dice) {
-  const puff = sewTogether([['ball', '#ffffff', [0, 0, 0], [9, 5, 6]], ['ball', '#ffffff', [8, -1, 1], [6, 3.6, 5]], ['ball', '#ffffff', [-8, -1, 0], [7, 4, 5]], ['ball', '#ffffff', [3, 3, 0], [5.5, 4.5, 5]]]);
+  const puff = sewTogether([['ball', '#ffffff', [0, 0, 0], [9, 5, 6]], ['ball', '#ffffff', [8, -1, 1], [6, 3.6, 5]], ['ball', '#ffffff', [-8, -1, 0], [7, 4, 5]], ['ball', '#ffffff', [3, 3, 0], [5.5, 4.5, 5]]], 0.06);
   const mesh = new THREE.InstancedMesh(puff, clothMaterial({ vertexColors: true, color: cloth.night ? '#8f7bd0' : '#ffffff', fuzz: 0.2, emissive: cloth.night ? '#8f7bd0' : '#fffaf4', emissiveIntensity: cloth.night ? 0.2 : 0.62, fog: false }), 34);
   const m = new THREE.Matrix4();
   for (let i = 0; i < 34; i++) {
@@ -215,7 +215,7 @@ function crowd(course, wool, ground, dice) {
     mesh.setMatrixAt(i, m);
     mesh.setColorAt(i, c.set(RACERS[Math.floor(dice() * RACERS.length)].thread).lerp(new THREE.Color('#ffffff'), dice() * 0.35));
   });
-  mesh.frustumCulled = false;
+  mesh.computeBoundingSphere(); // the whole crowd is skipped once the start line is behind you
   group.add(mesh);
   const plank = [];
   for (const side of [-1, 1]) for (let row = 0; row < 3; row++) for (let k = 0; k < 8; k++) {
