@@ -14,9 +14,9 @@ import { chaseKart, finishLineShot } from '../view/cameras.js';
 
 /** Real moments from real races: a track, a seed, a racer, and the second at which to press the shutter. */
 const SHOTS = {
-  race: { track: 'boot', seed: 3, you: 11, until: 94.4, hold: 1 },
+  race: { track: 'bow', seed: 1, you: 5, until: 99.82, hold: 1 },
   duo: { track: 'mitten', seed: 5, you: 3, mate: 1, until: -0.9, lamps: 3 },
-  finish: { track: 'bow', seed: 14, you: 3, past: 0.2, trackside: 1 },
+  finish: { track: 'mitten', seed: 5, you: 3, past: 0.2, trackside: 1 },
 };
 /** A duck, chalked by hand on the drawing screen. Open `/#p=` with this code to race it. */
 export const DUCK = 'Ag-xB6IDkQaBDnQbbCtrPG9NdF12bXJ4Z3xYe0d3N3cnfRiJDJgFqAO4B8YR0B3bKegx9Dn2Q-5M4VTXX9Vu2n3hjeSd467cvdDJwdKx2KDcjt183mrdWdtH2DfSKMoavw';

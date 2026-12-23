@@ -6,6 +6,7 @@ import { dressScenery } from './cloth-scenery.js';
 import { buildKart, poseKart } from './stuffed-racers.js';
 import { layRibbons, refreshRibbons } from './sewn-seams.js';
 import { buildNotions, syncNotions } from './tins-and-flying-items.js';
+import { hangTricks, moveTricks } from './moving-road-tricks.js';
 import { createSparks, stepSparks } from './sparks.js';
 import { trailSparks } from './bursts-for-hits-and-boosts.js';
 import { moveGhost } from './time-trial-ghost.js';
@@ -65,14 +66,15 @@ export function openRace(stage, race) {
   const ribbons = layRibbons(race.course, race.seams, racers, race.you);
   const models = racers.map((r) => buildKart(r, stage.felt));
   const notions = buildNotions(race.course, stage.felt);
+  const tricks = hangTricks(race.course, stage.felt);
   const sparks = createSparks();
   const streaks = stage.eyes.map(hangStreaks);
   const fill = new THREE.DirectionalLight('#ffffff', cloth.night ? 0.7 : 0.95); // follows the camera so no kart shows you a dark back
   scene.add(
     new THREE.HemisphereLight(cloth.sky[1], cloth.patches[0], cloth.night ? 1.5 : 1.35), new THREE.AmbientLight(cloth.shade, cloth.night ? 0.9 : 0.35), sun, sun.target,
-    dressScenery(race.course, cloth, race.course.track.cloth, stage.felt), road, postBendSigns(race.course, cloth), ribbons, notions.group, sparks.points, ...streaks, fill, fill.target, ...models.map((m) => m.root),
+    dressScenery(race.course, cloth, race.course.track.cloth, stage.felt), road, postBendSigns(race.course, cloth), ribbons, notions.group, tricks.group, sparks.points, ...streaks, fill, fill.target, ...models.map((m) => m.root),
   );
-  stage.set = { scene, sun, road, ribbons, models, notions, sparks, streaks, fill, race, cloth };
+  stage.set = { scene, sun, road, ribbons, models, notions, tricks, sparks, streaks, fill, race, cloth };
   for (const cam of stage.eyes) {
     cam.yaw = null;
     cam.at.set(0, 0, 0);
@@ -99,6 +101,7 @@ export function syncRace(stage, dt, watched) {
   });
   refreshRibbons(set.ribbons);
   syncNotions(set.notions, race, stage.clock);
+  moveTricks(set.tricks, race.time);
   lightLamps(set.road, race.phase === 'lights' ? Math.max(0, Math.floor(race.time + 3)) + (race.time > -3 ? 1 : 0) : race.time < 2.5 ? 'go' : null);
   watched.forEach((kart, i) => rushPast(set.streaks[i], kart, dt));
   stepSparks(set.sparks, dt, renderer.domElement.height);

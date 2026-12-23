@@ -1,5 +1,6 @@
 import { earn, earnFinish } from './what-your-driving-earns.js';
 import { ITEMS } from '../items/fourteen-items.js';
+import { ROAD_TRICKS } from '../tracks/road-tricks.js';
 import { clock, ordinal } from '../maths.js';
 
 /** Big news fills the middle of the screen. Pass `aside` to keep small news out of the way of the road. */
@@ -32,7 +33,11 @@ export function narrate(hud, event) {
     climb: () => shout(hud, `Up ${event.from - event.to} places!`, { tone: 'good', small: `${ordinal(event.from)} to ${ordinal(event.to)} in ten seconds`, aside: true }),
     dropped: () => shout(hud, 'Item lost!', { tone: 'bad', small: `${race.karts[event.by].racer.name} threw mothballs`, aside: true }),
     snip: () => shout(hud, 'Snip!', { small: `You cut ${race.karts[event.loser].racer.name}'s seam`, aside: true }),
-    spin: () => shout(hud, 'Spun!', { tone: 'bad', small: `${ITEMS[event.cause].name}. One spin, then you are safe.` }),
+    spin: () => shout(hud, 'Spun!', { tone: 'bad', small: `${(ITEMS[event.cause] ?? ROAD_TRICKS[event.cause]).name}. One spin, then you are safe.` }),
+    thread: () => {
+      shout(hud, 'Threaded!', { tone: 'good', small: `Shaved past the ${ROAD_TRICKS[event.trick.type].name}`, aside: true });
+      earn(hud, 'good', 'Threaded the gap', '+22 km/h');
+    },
     blocked: () => shout(hud, 'Blocked!', { tone: 'good', small: 'The thimble took it' }),
     ride: () => event.level > 1 && shout(hud, event.level === 3 ? 'Triple stitch!' : 'Double stitch!', { tone: 'stitch', small: 'Riding your own seam', aside: true }),
     lap: () => {

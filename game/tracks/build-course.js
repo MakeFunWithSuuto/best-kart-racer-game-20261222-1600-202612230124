@@ -2,10 +2,11 @@ import { SLOT } from './road-geometry.js';
 import { closedCurve, layRoad } from './lay-road.js';
 import { addZipCut, tangentCut } from './zip-cut-shortcuts.js';
 import { chalkRacingLine } from './racing-line.js';
+import { placeTricks } from './road-tricks.js';
 import { placeTins } from '../items/item-tins.js';
 import { startingGrid } from '../race/twelve-kart-grid.js';
 
-/** Turns a track's control points into a drivable course: road, zip cuts, racing line, tins, grid. */
+/** Turns a track's control points into a drivable course: road, zip cuts, racing line, tins, moving tricks, grid. */
 export function buildCourse(pattern) {
   const track = cutToSize(pattern);
   const main = layMain(pattern);
@@ -15,6 +16,7 @@ export function buildCourse(pattern) {
   main.line = chalkRacingLine(main);
   course.tins = placeTins(course);
   course.elastic = track.elastic.map((f) => ({ slot: Math.round(f * main.count) % main.count, side: 0 }));
+  course.tricks = placeTricks(course);
   course.grid = startingGrid(main);
   return course;
 }

@@ -10,6 +10,7 @@ import { letMagnetGo, useItem } from '../items/use-item.js';
 import { steerRival } from '../rivals/rival-driver.js';
 import { rideSlipstream } from '../kart/slipstream-tow.js';
 import { rideElastic } from '../kart/elastic-boost-pads.js';
+import { threadTheTrick } from '../kart/thread-the-road-trick.js';
 import { bumpKarts } from '../kart/bump-by-weight.js';
 import { createKart } from '../kart/new-kart.js';
 import { holdOnGrid, rewardLaunch } from './launch-on-the-lights.js';
@@ -66,6 +67,7 @@ export function stepRace(race, inputs = []) {
     stepKart(race, kart, dt);
     rideSlipstream(race, kart, dt);
     rideElastic(race, kart);
+    threadTheTrick(race, kart);
     payForTheLine(race, kart);
     letMagnetGo(race, kart);
   }

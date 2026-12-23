@@ -1,5 +1,6 @@
 import { CLOTH_NAMES, packPattern, sewPattern, traceLoop } from './loop-to-track.js';
 import { findBends } from '../tracks/named-bends.js';
+import { ROAD_TRICKS } from '../tracks/road-tricks.js';
 
 const PAPER = [480, 400]; // the drawing area, in its own units
 const MARGIN = 38;
@@ -15,7 +16,7 @@ export function drawScreen(menus, save, { show, race, trial, back, spec }) {
   menus.show('draw', `
     <section>
       <h2>Draw a track</h2>
-      <p class="pitch">Chalk one loop. We sew the road, hide its zip cuts and send eleven rivals.</p>
+      <p class="pitch">Chalk one loop. We sew the road, hide its zip cuts and send rivals. The cloth picks what moves on it.</p>
       <svg class="paper" viewBox="0 0 ${PAPER.join(' ')}" role="img" aria-label="Cloth to draw on"><g></g><path class="chalk" d=""/></svg>
       <p class="facts" role="status">Hold the button down and draw a loop.</p>
       <div class="cloths">${CLOTH_NAMES.map((c) => `<button data-do="cloth" data-with="${c}" class="swatch ${c}" aria-label="${c}" title="${c}"></button>`).join('')}</div>
@@ -61,13 +62,13 @@ export function drawScreen(menus, save, { show, race, trial, back, spec }) {
     picture.innerHTML = roadPicture(course);
     const bends = findBends(course.main).length;
     const zips = course.cuts.length;
-    say(`${(Math.round(course.length / 10) * 10).toLocaleString('en')} metres, ${bends || 'no'} ${bends === 1 ? 'bend' : 'bends'}, ${zips || 'no'} zip ${zips === 1 ? 'cut' : 'cuts'}. Draw again to change it.`);
+    say(`${(Math.round(course.length / 10) * 10).toLocaleString('en')} metres, ${bends || 'no'} ${bends === 1 ? 'bend' : 'bends'}, ${zips || 'no'} zip ${zips === 1 ? 'cut' : 'cuts'}, ${ROAD_TRICKS[course.tricks[0].type].name}.`);
     document.querySelectorAll('#menu nav [data-do]').forEach((b) => { b.disabled = false; });
     return true;
   }
 
   /** The course as the map shows it, fitted to the paper. */
-  function roadPicture({ main, cuts }) {
+  function roadPicture({ main, cuts, tricks }) {
     const xs = [...main.x].map((x) => -x);
     const ys = [...main.z].map((z) => -z);
     const [left, top] = [Math.min(...xs), Math.min(...ys)];
@@ -77,7 +78,7 @@ export function drawScreen(menus, save, { show, race, trial, back, spec }) {
     const line = (r) => Array.from({ length: r.count }, (_, i) => dot(r.x[i], r.z[i])).join('L');
     const [nx, nz] = [main.tz[0] * 12, main.tx[0] * 12];
     return `<path class="hem" d="M${line(main)}Z"/><path class="road" d="M${line(main)}Z"/>${cuts.map((c) => `<path class="zip" d="M${line(c)}"/>`).join('')}
-      <path class="flag" d="M${dot(main.x[0] - nx, main.z[0] + nz)}L${dot(main.x[0] + nx, main.z[0] - nz)}"/>`;
+      <path class="flag" d="M${dot(main.x[0] - nx, main.z[0] + nz)}L${dot(main.x[0] + nx, main.z[0] - nz)}"/>${tricks.map(({ slot }) => `<circle class="trick" r="9" transform="translate(${dot(main.x[slot], main.z[slot])})"/>`).join('')}`;
   }
 
   let stroke = null;

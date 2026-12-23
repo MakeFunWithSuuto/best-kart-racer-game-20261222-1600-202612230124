@@ -1,6 +1,7 @@
 import { SEAM_SPEED } from '../kart/seam-stitches.js';
 import { secondsApart } from '../race/gaps-in-seconds.js';
 import { nextBend } from '../tracks/named-bends.js';
+import { ROAD_TRICKS, nextTrick } from '../tracks/road-tricks.js';
 import { SLOT } from '../tracks/road-geometry.js';
 
 /** The one line that says what your driving is worth right now: [tone, why, what]. */
@@ -13,6 +14,8 @@ export function payingNow(hud, you) {
     const cut = race.course.roads[you.roadId];
     return ['good', 'Zip cut: boost through it', `${Math.round(cut.span - cut.count * SLOT)} m shorter`];
   }
+  const trick = nextTrick(race.course, you);
+  if (trick && trick.gap < 70) return ['warn', `${ROAD_TRICKS[trick.trick.type].name} in ${Math.ceil(trick.gap / 10) * 10} m`, 'Shave past it'];
   if (you.magnet > 0) return ['good', 'Pin Magnet', `Hauled in ${speed(6)}`];
   if (you.stitches > 0) return ['seam', `Riding your ${['', 'single', 'double', 'triple'][you.stitches]} seam`, speed(SEAM_SPEED[you.stitches])];
   if (you.drift.dir !== 0) return ['sewing', 'Sewing your seam for next lap', speed(SEAM_SPEED[1])];
@@ -31,9 +34,9 @@ export function earn(hud, tone, why, what) {
 export function earnFinish(hud, kart, place) {
   const { race } = hud;
   if (race.solo) return;
-  const chaser = race.order.find((k) => k !== kart && !k.finished);
+  const margin = secondsApart(race.order.find((k) => k !== kart), kart);
   const first = race.karts.find((k) => k.finalPlace === 1);
-  if (place === 1) earn(hud, 'neat', 'You cross the line first', chaser ? `Won by ${secondsApart(chaser, kart).toFixed(1)} s` : 'You win');
+  if (place === 1) earn(hud, 'neat', 'You cross the line first', margin < 0.05 ? 'Won by a thread' : `Won by ${margin.toFixed(1)} s`);
   else earn(hud, 'plain', `${first.racer.name} won it`, `${(kart.finished - first.finished).toFixed(1)} s off the win`);
   hud.earned.until += 9;
 }

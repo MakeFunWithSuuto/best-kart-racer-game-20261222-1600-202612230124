@@ -1,5 +1,6 @@
 import { ITEMS } from '../items/fourteen-items.js';
 import { ITEM_ICONS } from '../items/item-icons.js';
+import { ROAD_TRICKS } from '../tracks/road-tricks.js';
 
 const KEYS = [
   ['Arrow keys or W A S D', 'Drive and steer'],
@@ -21,6 +22,7 @@ export function helpScreen(menus, back) {
       <li>Drifting across a rival's seam cuts it. They can cut yours.</li>
       <li>Every bend has a name and a grade. Hold the chalk line, or your seam, right through it for up to 16 km/h.</li>
       <li>Each track hides two zip cuts, short ways through soft batting. They cost speed unless you boost, or have sewn them.</li>
+      <li>Striped mats mark where something moves on the road. ${Object.values(ROAD_TRICKS).map((t) => `${t.name}: ${t.hint}`).join(' ')} Shave past one for 22 km/h.</li>
       <li>One hit is one spin. Then nothing can touch you for two seconds.</li>
     </ul>
     <ul class="items">${Object.entries(ITEMS).map(([id, it]) => `<li>${ITEM_ICONS[id]}<b>${it.name}</b><span>${it.hint}</span></li>`).join('')}</ul>`, { back });

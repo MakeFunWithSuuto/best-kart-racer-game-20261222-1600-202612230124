@@ -8,7 +8,7 @@ A 3D kart race through a world of cloth, made for [make.fun](https://make.fun/bo
 
 Every drift sews a seam in your colour along the road. Ride your own seam on the next lap and you go faster. Sew the same line again for a double stitch, then a triple. Rivals who drift across your seam cut it, and you can cut theirs.
 
-![Third place on the last lap at Boot Gulch, drifting across a rival's seam towards a row of item tins and the finish](screenshots/1-race.jpg)
+![Third place on the last lap at Butterfly Bow, winding up a second drift boost behind two rivals, with a Pin Dart in hand and a row of item tins before the finish](screenshots/1-race.jpg)
 
 ## Play
 
@@ -34,6 +34,7 @@ With two players the left half of the screen drives with W A S D, Space and E, a
 - Draw your own. Chalk one loop with the mouse and the game sews it into a road with hills, zip cuts, item tins and eleven rivals, in one of eight cloths. If the loop crosses itself or gets too tight, it marks the spot. "Copy link" packs the track into a link you can send to a friend.
 - Two players on one screen, side by side, against ten rivals. The game keeps score of who has won more races.
 - 168 named bends. Hold the chalk line through one and the game pays you up to 16 km/h.
+- Something moves on every road. A Runaway Button rolls from hem to hem, a Hopping Pincushion clears the road in bounds, Snapping Shears leave only the middle open, and Popping Pins shut two lanes, then the third. Touch one and you spin. Shave past it and you gain 22 km/h.
 - Two zip cuts on every track. These shortcuts are slow going unless you boost through them, and the game tells you how many seconds each one saved or lost.
 - Sixteen racers in eight kart bodies, each with its own speed, grip, zip and weight. Twelve start every race, and you start eighth.
 - Fourteen items, from the Pin Dart to the Steam Iron. Racers at the back draw stronger ones. One hit is one spin, then nothing can touch you for two seconds.
@@ -47,7 +48,7 @@ Each file under `game/` does one job and is named after it. `game/race/race-loop
 | Folder | What it holds |
 | --- | --- |
 | `race/` | The loop, the starting grid, laps and the finish, places |
-| `kart/` | Steering, drift boost, seams, slipstreams, bumps |
+| `kart/` | Steering, drift boost, seams, slipstreams, bumps, threading past what moves on the road |
 | `items/` | The fourteen items, who draws which, and what a hit does |
 | `rivals/` | How the eleven rivals steer, take zip cuts and use items |
 | `tracks/` | The 24 outlines by cloth world, and the code that turns an outline into road |

@@ -80,6 +80,7 @@ export function createSound() {
     boost: (t, e) => { note(160 + e.level * 60, t, 0.35, { type: 'sawtooth', loud: 0.22, slide: 3.2 }); hiss(t, 0.35, { loud: 0.25, cut: 900 }); },
     tension: (t, e) => note([0, 520, 700, 940][e.level], t, 0.12, { type: 'square', loud: 0.1, slide: 1.3 }),
     ride: (t, e) => { note(440 + e.level * 90, t, 0.1, { loud: 0.12 }); note(660 + e.level * 90, t + 0.06, 0.14, { loud: 0.12 }); },
+    thread: (t) => { hiss(t, 0.3, { loud: 0.3, cut: 2600 }); [0, 7, 12].forEach((s, i) => note(780 * 2 ** (s / 12), t + i * 0.05, 0.16, { loud: 0.16 })); },
     spin: (t) => { hiss(t, 0.25, { loud: 0.6, cut: 500, type: 'lowpass' }); note(500, t, 0.8, { type: 'triangle', loud: 0.3, slide: 0.2 }); },
     blocked: (t) => { note(1400, t, 0.3, { loud: 0.25, slide: 0.8 }); note(2100, t, 0.2, { loud: 0.15 }); },
     tin: (t) => [0, 4, 7, 12].forEach((s, i) => note(520 * 2 ** (s / 12), t + i * 0.045, 0.12, { loud: 0.16 })),

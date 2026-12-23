@@ -7,6 +7,7 @@ import { reactTo } from './app/react-to-the-race.js';
 import { DUCK, stageShot } from './app/screenshots.js';
 import { pauseScreen } from './menus/menu-shell.js';
 import { unpackPattern } from './draw-a-track/loop-to-track.js';
+import { nextTrick } from './tracks/road-tricks.js';
 import { updateHud } from './hud/race-display.js';
 import { pinTags } from './hud/name-tags.js';
 import { showLamps } from './hud/start-lamps.js';
@@ -95,7 +96,8 @@ async function boot() {
   if (shot === 'draw') {
     save.patterns = [];
     showDrawing(unpackPattern(location.hash.slice(3)) ?? unpackPattern(DUCK));
-    for (let i = 0; i < 90; i++) { advance(STEP); frameKart(watched()[0], 0, STEP); syncRace(stage, STEP, watched()); }
+    const toTrick = () => nextTrick(game.race.course, watched()[0])?.gap ?? Infinity;
+    for (let i = 0; i < 90 || (i < 3000 && toTrick() !== 16); i++) { advance(STEP); frameKart(watched()[0], 0, STEP); syncRace(stage, STEP, watched()); }
     drawRace(stage, 0, watched());
     document.documentElement.dataset.ready = 'yes';
   } else if (shot) stageShot(shot, { stage, menus, hudRoot: $('hud') });
