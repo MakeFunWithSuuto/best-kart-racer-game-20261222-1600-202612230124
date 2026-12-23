@@ -11,7 +11,7 @@ import { createSparks, stepSparks, throwSparks } from './sparks.js';
 import { createCamera } from './camera.js';
 import { hangStreaks, rushPast } from './streaks.js';
 
-const BAND = 0.17; // share of the screen the race display covers at the bottom
+const BAND = 0.13; // share of the screen the race display covers at the bottom
 
 /** Owns the renderer and whatever race is currently on show. */
 export function createStage(canvas) {

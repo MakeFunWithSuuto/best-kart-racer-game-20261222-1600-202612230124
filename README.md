@@ -8,7 +8,7 @@ A 3D kart race through a world of cloth, made for [make.fun](https://make.fun/bo
 
 Every drift sews a seam in your colour along the road. Ride your own seam on the next lap and you go faster. Sew the same line again for a double stitch, then a triple. Rivals who drift across your seam cut it, and you can cut theirs.
 
-![The last lap of Kilt Pin Pass, with the finish gate in sight and four rivals within reach](screenshots/1-race.jpg)
+![Fourth place at Slipway Selvedge, drifting along your own double seam towards a row of item tins](screenshots/1-race.jpg)
 
 ## Play
 

@@ -8,7 +8,7 @@ import { buildHud, narrate, pinTags, showLamps, updateHud } from './hud.js';
 
 /** Real moments from real races: a track, a seed, a racer, and the second at which to press the shutter. */
 const SHOTS = {
-  race: { track: 'kiltpin', seed: 2, you: 6, until: 90.82, hold: 1 },
+  race: { track: 'slipway', seed: 6, you: 6, until: 39.15, hold: 1 },
   grid: { track: 'mitten', seed: 5, you: 0, until: -0.9, lens: 'grid', lamps: 3 },
   cut: { track: 'cat', seed: 4, you: 2, until: 21.0 },
   finish: { track: 'bow', seed: 14, you: 3, past: 0.2, lens: 'flag' },
