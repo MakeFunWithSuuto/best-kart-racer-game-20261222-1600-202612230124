@@ -8,7 +8,7 @@ A 3D kart race through a world of cloth, made for [make.fun](https://make.fun/bo
 
 Every drift sews a seam in your colour along the road. Ride your own seam on the next lap and you go faster. Sew the same line again for a double stitch, then a triple. Rivals who drift across your seam cut it, and you can cut theirs.
 
-![Third place on the last lap at Butterfly Bow, winding up a second drift boost behind two rivals, with a Pin Dart in hand and a row of item tins before the finish](screenshots/1-race.jpg)
+![Second place on the last lap at Teapot Lagoon, drifting on a triple seam with a Steam Iron 18 metres behind, under a sewing machine as tall as a house](screenshots/1-race.jpg)
 
 ## Play
 
@@ -30,7 +30,7 @@ With two players the left half of the screen drives with W A S D, Space and E, a
 
 ## What is in it
 
-- 24 tracks in eight cloth worlds. Half are drawn after things you can recognise on the map: a mitten, a cat, a heart, a key. Each one also runs mirrored.
+- 24 tracks in eight cloth worlds. Half are drawn after things you can recognise on the map: a mitten, a cat, a heart, a key. Each one also runs mirrored. A sewing machine as tall as a house straddles every road, its needle still going, and giant spools, thimbles and yarn stand on the skyline.
 - Draw your own. Chalk one loop with the mouse and the game sews it into a road with hills, zip cuts, item tins and eleven rivals, in one of eight cloths. If the loop crosses itself or gets too tight, it marks the spot. "Copy link" packs the track into a link you can send to a friend.
 - Two players on one screen, side by side, against ten rivals. The game keeps score of who has won more races.
 - 168 named bends. Hold the chalk line through one and the game pays you up to 16 km/h.

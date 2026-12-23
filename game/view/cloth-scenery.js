@@ -3,14 +3,17 @@ import { lerp, seededDice, smooth } from '../maths.js';
 import { VERGE, pointOn, wrapSlot } from '../tracks/road-geometry.js';
 import { RACERS } from '../racers/sixteen-racers.js';
 import { clothMaterial, quiltTextures, sewTogether } from './cloth-textures.js';
+import { furnishRoom } from './giant-sewing-room.js';
 
-/** Drapes the quilt over the course and dresses it: hills, trees, crowd, bunting, sky. */
+/** Drapes the quilt over the course and dresses it: hills, giant things, trees, crowd, bunting, sky. Returns the scenery and what moves in it. */
 export function dressScenery(course, cloth, name, felt) {
   const group = new THREE.Group();
   const dice = seededDice(course.length * 7);
   const ground = groundUnder(course, cloth);
   group.add(quiltHills(course, cloth, name, ground), sky(cloth), cottonClouds(cloth, dice));
-  const free = freeSpots(course, ground, dice);
+  const room = furnishRoom(course, cloth, name, ground, felt);
+  group.add(room.group);
+  const free = freeSpots(course, ground, dice).filter((p) => room.taken.every((t) => Math.hypot(t.x - p.x, t.z - p.z) > t.wide));
   const wool = clothMaterial({ vertexColors: true, bumpMap: felt, bumpScale: 2, fuzz: 0.55 });
   for (const [kind, share] of Object.entries(PLANTING[name])) {
     const spots = free.splice(0, share);
@@ -19,7 +22,7 @@ export function dressScenery(course, cloth, name, felt) {
   group.add(crowd(course, wool, ground, dice), ...buntingArches(course, cloth));
   if (cloth.sea) group.add(satinSea(cloth, ground));
   if (cloth.night) group.add(lampRow(course, cloth, wool));
-  return group;
+  return { group, moving: room.moving };
 }
 
 const PLANTING = {
@@ -230,7 +233,7 @@ function crowd(course, wool, ground, dice) {
   return group;
 }
 
-/** Strings of triangular flags over the road. */
+/** Strings of triangular flags over the road, hung clear of the camera that follows you. */
 function buntingArches(course, cloth) {
   const { main } = course;
   const flags = [];
@@ -241,12 +244,12 @@ function buntingArches(course, cloth) {
     const wide = main.half + VERGE + 0.8;
     for (const side of [-1, 1]) {
       const [x, y, z] = pointOn(main, s, side * wide);
-      poles.push(['drum', '#fff6df', [x, y + 3.9, z], [0.2, 4.6, 0.2]], ['ball', cloth.trim[0], [x, y + 8.7, z], 0.5]);
+      poles.push(['drum', '#fff6df', [x, y + 5.4, z], [0.24, 6.1, 0.24]], ['ball', cloth.trim[0], [x, y + 11.7, z], 0.55]);
     }
     for (let k = 0; k < 17; k++) {
       const t = (k + 0.5) / 17;
       const [x, y, z] = pointOn(main, s, lerp(-wide, wide, t));
-      flags.push([x, y + 8.2 - 1.8 * Math.sin(t * Math.PI), z, Math.atan2(main.tx[s], main.tz[s]), k]);
+      flags.push([x, y + 11.2 - 1.8 * Math.sin(t * Math.PI), z, Math.atan2(main.tx[s], main.tz[s]), k]);
     }
   }
   const tri = new THREE.BufferGeometry();

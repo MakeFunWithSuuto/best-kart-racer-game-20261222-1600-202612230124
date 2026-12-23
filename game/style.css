@@ -27,7 +27,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .duo .pack { display: none; }
 .duo .pay { bottom: calc(12 * var(--u)); }
 .duo .tension { bottom: calc(20 * var(--u)); }
-.duo .threat { bottom: calc(25 * var(--u)); }
+.duo .threat { top: calc(21 * var(--u)); }
 .patch { background: var(--cream); border-radius: calc(1.6 * var(--u)); outline: calc(0.22 * var(--u)) dashed var(--ink); outline-offset: calc(-0.75 * var(--u)); box-shadow: 0 calc(0.5 * var(--u)) 0 rgb(20 20 50 / 0.35); }
 .where, .pace { bottom: calc(1.8 * var(--u)); display: grid; color: var(--cream); }
 .where { left: calc(2.4 * var(--u)); gap: calc(0.7 * var(--u)); justify-items: start; }
@@ -93,7 +93,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .tension .full { color: var(--ink); background: #ffe14d; }
 .tension .full:nth-of-type(2) { background: #ff8a1f; }
 .tension .full:nth-of-type(3) { background: #ff3fa0; color: #fff; }
-.threat { left: 50%; bottom: calc(15.4 * var(--u)); translate: calc(-50% + var(--lean, 0) * 14 * var(--u)) 0; display: flex; align-items: center; gap: calc(1 * var(--u)); padding: calc(0.6 * var(--u)) calc(2 * var(--u)) calc(0.6 * var(--u)) calc(0.8 * var(--u)); background: var(--cherry); color: #fff; border-radius: calc(4 * var(--u)); outline: calc(0.2 * var(--u)) dashed #fff; outline-offset: calc(-0.5 * var(--u)); font-size: calc(2 * var(--u)); }
+.threat { left: 50%; top: calc(2.4 * var(--u)); translate: calc(-50% + var(--lean, 0) * 9 * var(--u)) 0; display: flex; align-items: center; gap: calc(1 * var(--u)); padding: calc(0.6 * var(--u)) calc(2 * var(--u)) calc(0.6 * var(--u)) calc(0.8 * var(--u)); background: var(--cherry); color: #fff; border-radius: calc(4 * var(--u)); outline: calc(0.2 * var(--u)) dashed #fff; outline-offset: calc(-0.5 * var(--u)); font-size: calc(2 * var(--u)); }
 .threat b { font: 400 calc(2.6 * var(--u)) / 1 var(--puffy); }
 .threat svg { width: calc(5.4 * var(--u)); height: calc(5.4 * var(--u)); background: var(--cream); border-radius: 50%; padding: calc(0.5 * var(--u)); }
 .shout { left: 0; right: 0; top: 27%; text-align: center; opacity: 0; font-family: var(--puffy); }
