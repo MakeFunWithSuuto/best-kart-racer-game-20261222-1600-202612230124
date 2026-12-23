@@ -14,7 +14,7 @@ import { chaseKart, finishLineShot } from '../view/cameras.js';
 
 /** Real moments from real races: a track, a seed, a racer, and the second at which to press the shutter. */
 const SHOTS = {
-  race: { track: 'boot', seed: 1, you: 3, until: 89.23, hold: 1 },
+  race: { track: 'boot', seed: 3, you: 11, until: 94.4, hold: 1 },
   duo: { track: 'mitten', seed: 5, you: 3, mate: 1, until: -0.9, lamps: 3 },
   finish: { track: 'bow', seed: 14, you: 3, past: 0.2, trackside: 1 },
 };

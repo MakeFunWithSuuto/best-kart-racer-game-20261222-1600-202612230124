@@ -8,7 +8,7 @@ A 3D kart race through a world of cloth, made for [make.fun](https://make.fun/bo
 
 Every drift sews a seam in your colour along the road. Ride your own seam on the next lap and you go faster. Sew the same line again for a double stitch, then a triple. Rivals who drift across your seam cut it, and you can cut theirs.
 
-![Second place on the last lap at Boot Gulch, riding your own double seam towards a row of item tins and the finish](screenshots/1-race.jpg)
+![Third place on the last lap at Boot Gulch, drifting across a rival's seam towards a row of item tins and the finish](screenshots/1-race.jpg)
 
 ## Play
 
