@@ -11,7 +11,7 @@ import { createSparks, stepSparks, throwSparks } from './sparks.js';
 import { createCamera } from './camera.js';
 import { hangStreaks, rushPast } from './streaks.js';
 
-const BAND = 0.13; // share of the screen the race display covers at the bottom
+export const BAND = { bottom: 0.13 }; // share of the screen the race display covers
 
 /** Owns the renderer and whatever race is currently on show. */
 export function createStage(canvas) {
@@ -20,7 +20,7 @@ export function createStage(canvas) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1;
-  const stage = { renderer, felt: feltBump(), camera: createCamera(1), set: null, clock: 0, pace: { time: 0, frames: 0, sharpness: 1 } };
+  const stage = { renderer, felt: feltBump(), camera: createCamera(1), set: null, covered: { left: 0, bottom: 0 }, clock: 0, pace: { time: 0, frames: 0, sharpness: 1 } };
   stage.fit = () => {
     const w = innerWidth;
     const h = innerHeight;
@@ -28,8 +28,8 @@ export function createStage(canvas) {
     renderer.setSize(w, h, false);
     const { lens } = stage.camera;
     lens.aspect = w / h;
-    if (stage.banded) lens.setViewOffset(w, h, 0, h * BAND * 0.5, w, h);
-    else lens.clearViewOffset();
+    const { left, bottom } = stage.covered;
+    lens.setViewOffset(w, h, w * left * -0.5, h * bottom * 0.5, w, h);
     lens.updateProjectionMatrix();
   };
   addEventListener('resize', stage.fit);
@@ -37,9 +37,9 @@ export function createStage(canvas) {
   return stage;
 }
 
-/** Lifts the picture so your kart sits above the race display, or centres it again for menus. */
-export function makeRoomForBand(stage, banded) {
-  stage.banded = banded;
+/** Moves the middle of the picture clear of whatever covers the left or the bottom of the screen. */
+export function makeRoom(stage, { left = 0, bottom = 0 } = {}) {
+  stage.covered = { left, bottom };
   stage.fit();
 }
 

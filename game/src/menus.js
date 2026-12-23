@@ -27,6 +27,7 @@ export function titleScreen(menus, save, go) {
       <button data-do="cup" data-first><b>Race a cup</b><span>Three tracks, points, a trophy</span></button>
       <button data-do="single"><b>Single race</b><span>Any of ${TRACKS.length} tracks, or inside out</span></button>
       <button data-do="trial"><b>Time trial</b><span>Alone against your ghost</span></button>
+      <button data-do="draw"><b>Draw a track</b><span>Chalk a loop, then race it</span></button>
       <button data-do="help"><b>How to sew</b><span>Keys, items, zip cuts</span></button>
     </nav>
     <p class="kept">${medalCount(save)} of ${TRACKS.length * 3} medals. ${Object.keys(save.cups).length} of ${CUPS.length * 3} cups. ${Object.keys(save.zips).length} of ${TRACKS.length * 2} zip cuts found.</p>
@@ -113,7 +114,7 @@ export function resultsScreen(menus, { race, rows, news, points, last }, next) {
     <h2>${line}</h2>
     <ol>${rows.map((r, i) => `<li class="${r.kart === you ? 'you' : ''}" style="--c:${r.kart.racer.thread}"><b>${i + 1}</b><img src="${menus.portraits[r.kart.racer.index]}" alt=""><span>${r.kart.racer.name}</span><time>${clock(r.time)}</time>${points ? `<em>${points[r.kart.id]} pts</em>` : ''}</li>`).join('')}</ol>
     <p class="news">${news.join(' ')}</p>
-    <nav><button data-do="next" data-first class="main">${last ? 'Finish' : 'Next track'}</button><button data-do="again">Race again</button><button data-do="quit">Quit to title</button></nav>`, next);
+    <nav><button data-do="next" data-first class="main">${race.course.track.id.startsWith('own-') ? 'Draw again' : last ? 'Finish' : 'Next track'}</button><button data-do="again">Race again</button><button data-do="quit">Quit to title</button></nav>`, next);
 }
 
 export function podiumScreen(menus, { cup, table }, done) {

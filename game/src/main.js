@@ -2,15 +2,17 @@ import { SPEED_CLASSES, RACERS, pickField } from './racers.js';
 import { CUPS, TRACKS, mirrored, trackById } from './tracks.js';
 import { buildCourse } from './course.js';
 import { STEP, createRace, finalStandings, stepRace } from './race.js';
-import { addGhost, burstFor, createStage, drawRace, keepPace, makeRoomForBand, openRace, takePortraits } from './view/stage.js';
-import { chaseKart, circleKart, craneShot, flyGrid, tracksideShot } from './view/camera.js';
+import { BAND, addGhost, burstFor, createStage, drawRace, keepPace, makeRoom, openRace, syncRace, takePortraits } from './view/stage.js';
+import { chaseKart, circleKart, craneShot, flyGrid, kiteShot, tracksideShot } from './view/camera.js';
 import { buildHud, narrate, pinTags, shout, showLamps, updateHud } from './hud.js';
 import { createMenus, cupScreen, helpScreen, pauseScreen, podiumScreen, racerScreen, resultsScreen, titleScreen, trackScreen } from './menus.js';
+import { drawScreen } from './draw.js';
+import { unpackPattern } from './pattern.js';
 import { listenForDriver } from './input.js';
 import { findZip, keepGhost, openSave, recordRace } from './save.js';
 import { createSound } from './sound.js';
 import { clock } from './maths.js';
-import { stageShot } from './shots.js';
+import { DUCK, stageShot } from './shots.js';
 
 const POINTS = [15, 12, 10, 8, 7, 6, 5, 4, 3, 2, 1, 0];
 const FLY_TIME = 4.2;
@@ -30,9 +32,9 @@ function applyOptions() {
   if (chalk) chalk.visible = save.options.chalk;
 }
 
-/** Starts a race from a setup: { trackId, mirror, solo, seed }. */
+/** Starts a race from a setup: { trackId, mirror, solo, seed }, or { own } for a track you drew. */
 function startRace(setup) {
-  const pattern = trackById(setup.trackId);
+  const pattern = setup.own ?? trackById(setup.trackId);
   const course = buildCourse(setup.mirror ? mirrored(pattern) : pattern);
   const speedClass = SPEED_CLASSES[save.last.speed];
   Object.assign(game, { mode: 'race', setup, paused: false, fly: FLY_TIME, after: 0, trail: [] });
@@ -43,7 +45,7 @@ function startRace(setup) {
   if (setup.solo && ghost && !setup.mirror) addGhost(stage, RACERS[save.last.racer], ghost.trail);
   game.hud = buildHud($('hud'), game.race, menus.portraits);
   $('hud').hidden = false;
-  makeRoomForBand(stage, true);
+  makeRoom(stage, BAND);
   menus.hide();
   applyOptions();
   sound.playTune(pattern.cloth);
@@ -54,21 +56,36 @@ function startRace(setup) {
 function showTitle() {
   Object.assign(game, { mode: 'title', cup: null, hud: null, paused: false });
   $('hud').hidden = true;
-  makeRoomForBand(stage, false);
-  const course = buildCourse(trackById('mitten'));
-  game.race = createRace({ course, racers: pickField(0, 11), speedClass: SPEED_CLASSES[1], you: -1, seed: 11, laps: 99 });
-  openRace(stage, game.race);
-  for (let i = 0; i < 60 * 14; i++) { stepRace(game.race, null); game.race.events.length = 0; }
-  sound.playTune('gingham');
-  applyOptions();
+  makeRoom(stage);
+  runPack(trackById('mitten'), 14);
   const flip = (name) => () => { save.options[name] = !save.options[name]; save.keep(); applyOptions(); drawTitle(); };
   const drawTitle = () => titleScreen(menus, save, {
     cup: () => racerScreen(menus, save, () => cupScreen(menus, save, startCup, drawTitle), drawTitle),
     single: () => racerScreen(menus, save, () => trackScreen(menus, save, false, (trackId, mirror) => startRace({ trackId, mirror }), drawTitle), drawTitle),
     trial: () => racerScreen(menus, save, () => trackScreen(menus, save, true, (trackId, mirror) => startRace({ trackId, mirror, solo: true }), drawTitle), drawTitle),
-    help: () => helpScreen(menus, drawTitle), mouse: flip('mouse'), sound: flip('sound'), chalk: flip('chalk'),
+    draw: () => showDrawing(), help: () => helpScreen(menus, drawTitle), mouse: flip('mouse'), sound: flip('sound'), chalk: flip('chalk'),
   });
   drawTitle();
+}
+
+/** Lets twelve rivals race a track by themselves behind the menus, starting `warm` seconds in. */
+function runPack(pattern, warm) {
+  const course = buildCourse(pattern);
+  game.race = createRace({ course, racers: pickField(save.last.racer, 11), speedClass: SPEED_CLASSES[1], you: -1, seed: 11, laps: 99 });
+  openRace(stage, game.race);
+  for (let i = 0; i < 60 * warm; i++) { stepRace(game.race, null); game.race.events.length = 0; }
+  sound.playTune(pattern.cloth);
+  applyOptions();
+  return course;
+}
+
+/** The drawing paper on the left, the road you drew on the right with the pack already on it. */
+function showDrawing(spec) {
+  Object.assign(game, { mode: 'draw', cup: null, hud: null, paused: false });
+  $('hud').hidden = true;
+  makeRoom(stage, { left: 0.5 });
+  const start = (solo) => (own) => racerScreen(menus, save, () => startRace({ own, trackId: own.id, solo }), () => showDrawing());
+  drawScreen(menus, save, { show: (track) => runPack(track, 9), race: start(false), trial: start(true), back: showTitle, spec });
 }
 
 function startCup(index) {
@@ -92,15 +109,16 @@ function finishRace() {
     if (newMedal) news.push(`New ${['', 'bronze', 'silver', 'gold'][medal]} medal.`);
     news.push(`${newLap ? 'New best lap' : 'Best lap'} ${clock(newLap ? you.bestLap : save.laps[`${race.course.track.id}/${speed}`])}.`);
     if (you.neatBends) news.push(`${you.neatBends} bends held over 80%.`);
-    if (you.cuts) news.push(`${you.cuts} zip ${you.cuts === 1 ? 'cut' : 'cuts'} taken, ${Object.keys(save.zips).length} of ${TRACKS.length * 2} found.`);
+    if (you.cuts && !setup.own) news.push(`${you.cuts} zip ${you.cuts === 1 ? 'cut' : 'cuts'} taken, ${Object.keys(save.zips).length} of ${TRACKS.length * 2} found.`);
   }
   if (cup) rows.forEach((r, i) => { cup.points[r.kart.id] += POINTS[i]; });
   const lastRound = !cup || cup.round === 2;
   $('hud').hidden = true;
-  makeRoomForBand(stage, false);
+  makeRoom(stage);
   game.mode = 'results';
   resultsScreen(menus, { race, rows, news, points: cup?.points, last: lastRound }, {
     next: () => {
+      if (setup.own) return showDrawing();
       if (!cup) return showTitle();
       if (lastRound) return finishCup();
       cup.round++;
@@ -130,7 +148,7 @@ function reactTo(event) {
   if (mine || event.type === 'go') sound.cue(event.type, event);
   if (event.type === 'snip' && event.loser === race.you) sound.cue('snip');
   narrate(hud, event);
-  if (mine && event.type === 'cut' && findZip(save, race.course.track.id, event.kart.roadId)) shout(hud, 'New zip cut found!', { tone: 'good', small: `${Object.keys(save.zips).length} of ${TRACKS.length * 2}`, aside: true });
+  if (mine && event.type === 'cut' && !game.setup.own && findZip(save, race.course.track.id, event.kart.roadId)) shout(hud, 'New zip cut found!', { tone: 'good', small: `${Object.keys(save.zips).length} of ${TRACKS.length * 2}`, aside: true });
   if (mine && event.type === 'lap') announce(`Lap ${event.lap + 1} of ${race.laps}`);
   if (mine && event.type === 'finish') announce(`Finished ${event.place}`);
 }
@@ -158,7 +176,7 @@ function advance(dt) {
   while (game.left >= STEP) {
     game.left -= STEP;
     const before = race.time;
-    stepRace(race, game.mode === 'title' ? null : driver.read(STEP));
+    stepRace(race, game.mode !== 'race' ? null : driver.read(STEP));
     const lit = (t) => Math.floor(t + 3);
     if (race.phase === 'lights' && lit(before) !== lit(race.time) && race.time > -3) sound.cue('lamp');
     if (race.solo && race.phase === 'racing' && Math.floor(race.time * 10) !== Math.floor(before * 10)) {
@@ -172,7 +190,8 @@ function advance(dt) {
 function frameCamera(dt) {
   const { race, mode } = game;
   const focus = race.karts[race.you] ?? race.order[1] ?? race.karts[0];
-  if (mode === 'title') craneShot(stage.camera, focus, stage.clock, dt);
+  if (mode === 'draw') kiteShot(stage.camera, focus, stage.clock, dt);
+  else if (mode === 'title') craneShot(stage.camera, focus, stage.clock, dt);
   else if (game.fly > 0) flyGrid(stage.camera, race, 1 - game.fly / FLY_TIME, dt);
   else if (focus.finished && race.time - focus.finished < 0.9) tracksideShot(stage.camera, race, 'flag', dt);
   else if (focus.finished) circleKart(stage.camera, focus, stage.clock, dt);
@@ -206,9 +225,17 @@ async function boot() {
   await Promise.all(['64px "Bagel Fat One"', '600 20px Gabarito', '800 20px Gabarito'].map((f) => document.fonts.load(f)));
   menus.portraits = takePortraits(stage, RACERS);
   const shot = new URLSearchParams(location.search).get('shot');
-  if (shot) stageShot(shot, { stage, menus, hudRoot: $('hud'), save });
+  if (shot === 'draw') {
+    save.patterns = [];
+    showDrawing(unpackPattern(location.hash.slice(3)) ?? unpackPattern(DUCK));
+    for (let i = 0; i < 90; i++) { advance(1 / 60); frameCamera(1 / 60); syncRace(stage, 1 / 60, game.race.order[1]); }
+    drawRace(stage, 0, game.race.order[1]);
+    document.documentElement.dataset.ready = 'yes';
+  } else if (shot) stageShot(shot, { stage, menus, hudRoot: $('hud'), save });
   else {
-    showTitle();
+    const link = unpackPattern(location.hash.replace('#p=', ''));
+    if (link) showDrawing(link);
+    else showTitle();
     requestAnimationFrame(frame);
   }
 }

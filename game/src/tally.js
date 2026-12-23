@@ -6,7 +6,7 @@ const total = (list) => list.reduce((n, x) => n + x, 0);
 
 /** What is in the box, counted from the game's own tables so the label can never be out of date. */
 export const TALLY = [
-  [TRACKS.length, 'tracks, 2 ways'],
+  [TRACKS.length, 'tracks + your own'],
   [total(TRACKS.map((t) => t.bends.length)), 'named bends'],
   [total(TRACKS.map((t) => t.cuts.length + (t.zips?.length ?? 0))), 'zip cuts'],
   [RACERS.length, 'racers'],

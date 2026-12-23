@@ -6,7 +6,7 @@ export const VERGE = 5; // soft batting between the hem and the pins
 /** Turns a track's control points into a drivable course: road, zip cuts, racing line, tins, grid. */
 export function buildCourse(pattern) {
   const track = cutToSize(pattern);
-  const main = layRoad(closedCurve(track.pts, track.zips ? 26 : 7), true, track.width / 2);
+  const main = layMain(pattern);
   const course = { track, main, roads: [main], cuts: [], length: main.count * SLOT };
   for (const cut of track.cuts) addZipCut(course, cut);
   for (const [from, to] of track.zips ?? []) addZipCut(course, tangentCut(main, from, to));
@@ -15,6 +15,12 @@ export function buildCourse(pattern) {
   course.elastic = track.elastic.map((f) => ({ slot: Math.round(f * main.count) % main.count, side: 0 }));
   course.grid = startingGrid(course);
   return course;
+}
+
+/** The road alone, without its cuts and furniture. */
+export function layMain(pattern) {
+  const { pts, zips, softness = zips ? 26 : 7, width } = cutToSize(pattern);
+  return layRoad(closedCurve(pts, softness), true, width / 2);
 }
 
 /** The patterns in tracks.js are drawn small, like paper patterns, and enlarged here. */

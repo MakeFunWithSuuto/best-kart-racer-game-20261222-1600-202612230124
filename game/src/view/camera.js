@@ -62,6 +62,17 @@ export function circleKart(cam, kart, time, dt) {
   settle(cam, dt);
 }
 
+/** Beside the drawing paper: from high up behind the pack, so the road you drew can be recognised. */
+export function kiteShot(cam, kart, time, dt) {
+  const a = kart.heading + Math.sin(time * 0.1) * 0.25;
+  if (cam.yaw === null) cam.yaw = a;
+  cam.yaw += turnTo(cam.yaw, a) * (1 - Math.exp(-1.6 * dt));
+  cam.lens.position.set(kart.x - Math.sin(cam.yaw) * 22, kart.y + 14, kart.z - Math.cos(cam.yaw) * 22);
+  cam.look.set(kart.x + Math.sin(cam.yaw) * 3, kart.y, kart.z + Math.cos(cam.yaw) * 3);
+  cam.fov = 60;
+  settle(cam, dt);
+}
+
 /** The attract loop behind the menus: a slow crane shot over the pack. */
 export function craneShot(cam, kart, time, dt) {
   const a = kart.heading + 2.5 + Math.sin(time * 0.12) * 0.7;
