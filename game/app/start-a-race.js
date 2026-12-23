@@ -7,7 +7,7 @@ import { RACERS, pickField } from '../racers/sixteen-racers.js';
 import { SPEED_CLASSES } from '../racers/speed-and-grip.js';
 import { buildHuds } from '../hud/race-display.js';
 import { shout } from '../hud/shout-the-news.js';
-import { BAND, TWO_BANDS, makeRoom, openRace } from '../view/stage.js';
+import { ONE_VIEW, TWO_VIEWS, makeRoom, openRace } from '../view/stage.js';
 import { addGhost } from '../view/time-trial-ghost.js';
 
 export const FLY_TIME = 4.2; // seconds of camera flight over the grid
@@ -26,7 +26,7 @@ export function startRace(setup) {
   const ghost = save.ghosts[setup.trackId];
   if (setup.solo && ghost && !setup.mirror) addGhost(stage, RACERS[save.last.racer], ghost.trail);
   game.huds = buildHuds($('hud'), game.race, menus.portraits);
-  makeRoom(stage, setup.duo ? TWO_BANDS : BAND);
+  makeRoom(stage, setup.duo ? TWO_VIEWS : ONE_VIEW);
   driver.share(setup.duo);
   menus.hide();
   applyOptions();

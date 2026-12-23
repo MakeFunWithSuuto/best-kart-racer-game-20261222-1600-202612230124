@@ -1,5 +1,6 @@
 import { CUPS, TRACKS } from '../tracks/all-tracks-and-cups.js';
 import { medalCount } from '../app/medals-and-best-laps.js';
+import { tallyLabel } from './count-the-contents.js';
 
 export function titleScreen(menus, save, go) {
   menus.show('title', `
@@ -13,6 +14,7 @@ export function titleScreen(menus, save, go) {
       <button data-do="draw"><b>Draw a track</b><span>Chalk a loop, then race it</span></button>
       <button data-do="help"><b>How to sew</b><span>Keys, items, zip cuts</span></button>
     </nav>
+    <p class="tally">${tallyLabel()}</p>
     <p class="kept">${medalCount(save)} of ${TRACKS.length * 3} medals. ${Object.keys(save.cups).length} of ${CUPS.length * 3} cups. ${Object.keys(save.zips).length} of ${TRACKS.length * 2} zip cuts found.</p>
     <p class="toggles"><button data-do="mouse">Mouse steering: ${save.options.mouse ? 'on' : 'off'}</button><button data-do="sound">Sound: ${save.options.sound ? 'on' : 'off'}</button><button data-do="chalk">Chalk line: ${save.options.chalk ? 'on' : 'off'}</button></p>`, go);
 }

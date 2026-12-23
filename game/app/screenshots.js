@@ -7,7 +7,7 @@ import { buildHuds, updateHud } from '../hud/race-display.js';
 import { narrate } from '../hud/shout-the-news.js';
 import { pinTags } from '../hud/name-tags.js';
 import { showLamps } from '../hud/start-lamps.js';
-import { BAND, TWO_BANDS, makeRoom, openRace, syncRace } from '../view/stage.js';
+import { ONE_VIEW, TWO_VIEWS, makeRoom, openRace, syncRace } from '../view/stage.js';
 import { drawRace } from '../view/split-screen.js';
 import { burstFor } from '../view/bursts-for-hits-and-boosts.js';
 import { chaseKart, finishLineShot } from '../view/cameras.js';
@@ -32,7 +32,7 @@ export function stageShot(name, { stage, menus, hudRoot }) {
   openRace(stage, race);
   const huds = buildHuds(hudRoot, race, menus.portraits);
   menus.hide();
-  makeRoom(stage, duo ? TWO_BANDS : BAND);
+  makeRoom(stage, duo ? TWO_VIEWS : ONE_VIEW);
   const watched = huds.map((hud) => race.karts[hud.seat]);
   const [you] = watched;
   const left = () => (shot.past === undefined ? shot.until - race.time : you.finished ? shot.past - (race.time - you.finished) : (race.laps * course.length - you.metres) / 26 + shot.past);

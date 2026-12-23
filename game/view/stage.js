@@ -12,8 +12,8 @@ import { moveGhost } from './time-trial-ghost.js';
 import { createCamera } from './cameras.js';
 import { hangStreaks, rushPast } from './speed-streaks.js';
 
-export const BAND = { bottom: 0.13 }; // share of the screen the race display covers
-export const TWO_BANDS = { bottom: 0.1, split: true };
+export const ONE_VIEW = { bottom: 0.05 }; // share of the screen to keep under your kart for the race display
+export const TWO_VIEWS = { bottom: 0.08, split: true };
 
 /** Owns the renderer and whatever race is currently on show. `eyes` are the cameras, two when the screen is split. */
 export function createStage(canvas) {

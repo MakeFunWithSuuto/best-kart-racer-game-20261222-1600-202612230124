@@ -4,7 +4,6 @@ import { drawItemPatch } from './item-patch.js';
 import { payingNow } from './what-your-driving-earns.js';
 import { showGaps } from './gaps-to-rivals.js';
 import { showThreat } from './incoming-warning.js';
-import { tallyLabel } from './count-the-contents.js';
 import { TENSIONS, tensionOf } from '../kart/drift-boost.js';
 import { players } from '../race/one-or-two-players.js';
 import { clock, ordinal } from '../maths.js';
@@ -27,14 +26,15 @@ function buildHud(root, race, portraits, seat) {
     <div class="map">${mapOf(race, seat)}<b>${race.course.track.name}</b></div>
     <div class="tags" aria-hidden="true"></div>
     <div class="tension"><b>Drift boost</b>${TENSIONS.map((t) => `<span>${t.name} <i>+${Math.round(t.power * 3.6)}</i></span>`).join('')}</div>
-    <div class="band">
-      <div class="place"><b></b><i></i><u>${race.solo ? '' : `of ${race.karts.length}`}</u></div>
+    <div class="where">
+      <div class="place"><b></b><i></i><u>${race.solo ? '' : `/${race.karts.length}`}</u></div>
       <div class="laps"><b></b><time></time><p class="split"></p></div>
-      <div class="pay"><small></small><b></b></div>
+    </div>
+    <div class="pay"><small></small><b></b></div>
+    <div class="pace">
       <div class="pack"></div>
       <div class="speed"><b></b> km/h</div>
     </div>
-    <div class="tally">${tallyLabel()}</div>
     <div class="threat" hidden></div>
     <div class="shout" aria-hidden="true"></div>
     <div class="lamps" aria-hidden="true"></div>`;
