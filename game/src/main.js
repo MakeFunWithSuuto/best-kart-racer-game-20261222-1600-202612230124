@@ -1,22 +1,21 @@
-import { SPEED_CLASSES, RACERS } from './racers.js';
-import { CUPS, mirrored, trackById } from './tracks.js';
+import { SPEED_CLASSES, RACERS, pickField } from './racers.js';
+import { CUPS, TRACKS, mirrored, trackById } from './tracks.js';
 import { buildCourse } from './course.js';
 import { STEP, createRace, finalStandings, stepRace } from './race.js';
-import { addGhost, burstFor, createStage, drawRace, keepPace, openRace, takePortraits } from './view/stage.js';
+import { addGhost, burstFor, createStage, drawRace, keepPace, makeRoomForBand, openRace, takePortraits } from './view/stage.js';
 import { chaseKart, circleKart, craneShot, flyGrid, tracksideShot } from './view/camera.js';
-import { buildHud, narrate, shout, showLamps, updateHud } from './hud.js';
+import { buildHud, narrate, pinTags, shout, showLamps, updateHud } from './hud.js';
 import { createMenus, cupScreen, helpScreen, pauseScreen, podiumScreen, racerScreen, resultsScreen, titleScreen, trackScreen } from './menus.js';
 import { listenForDriver } from './input.js';
-import { keepGhost, openSave, recordRace } from './save.js';
+import { findZip, keepGhost, openSave, recordRace } from './save.js';
 import { createSound } from './sound.js';
 import { clock } from './maths.js';
 import { stageShot } from './shots.js';
 
-const POINTS = [15, 12, 10, 8, 6, 4, 2, 1];
+const POINTS = [15, 12, 10, 8, 7, 6, 5, 4, 3, 2, 1, 0];
 const FLY_TIME = 4.2;
 const $ = (id) => document.getElementById(id);
 
-RACERS.forEach((r, i) => { r.index = i; });
 const save = openSave();
 const stage = createStage($('world'));
 const driver = listenForDriver($('world'));
@@ -37,12 +36,14 @@ function startRace(setup) {
   const course = buildCourse(setup.mirror ? mirrored(pattern) : pattern);
   const speedClass = SPEED_CLASSES[save.last.speed];
   Object.assign(game, { mode: 'race', setup, paused: false, fly: FLY_TIME, after: 0, trail: [] });
-  game.race = createRace({ course, racers: RACERS, speedClass, you: save.last.racer, seed: setup.seed ?? Math.floor(Math.random() * 1e9), solo: setup.solo });
+  const seed = setup.seed ?? Math.floor(Math.random() * 1e9);
+  game.race = createRace({ course, racers: game.cup?.field ?? pickField(save.last.racer, seed), speedClass, you: 0, seed, solo: setup.solo });
   openRace(stage, game.race);
   const ghost = save.ghosts[setup.trackId];
   if (setup.solo && ghost && !setup.mirror) addGhost(stage, RACERS[save.last.racer], ghost.trail);
   game.hud = buildHud($('hud'), game.race, menus.portraits);
   $('hud').hidden = false;
+  makeRoomForBand(stage, true);
   menus.hide();
   applyOptions();
   sound.playTune(pattern.cloth);
@@ -53,8 +54,9 @@ function startRace(setup) {
 function showTitle() {
   Object.assign(game, { mode: 'title', cup: null, hud: null, paused: false });
   $('hud').hidden = true;
-  const course = buildCourse(trackById('picnic'));
-  game.race = createRace({ course, racers: RACERS, speedClass: SPEED_CLASSES[1], you: -1, seed: 11, laps: 99 });
+  makeRoomForBand(stage, false);
+  const course = buildCourse(trackById('mitten'));
+  game.race = createRace({ course, racers: pickField(0, 11), speedClass: SPEED_CLASSES[1], you: -1, seed: 11, laps: 99 });
   openRace(stage, game.race);
   for (let i = 0; i < 60 * 14; i++) { stepRace(game.race, null); game.race.events.length = 0; }
   sound.playTune('gingham');
@@ -70,7 +72,8 @@ function showTitle() {
 }
 
 function startCup(index) {
-  game.cup = { index, round: 0, points: RACERS.map(() => 0) };
+  const field = pickField(save.last.racer, Math.floor(Math.random() * 1e9));
+  game.cup = { index, round: 0, field, points: field.map(() => 0) };
   startRace({ trackId: CUPS[index].tracks[0] });
 }
 
@@ -88,11 +91,13 @@ function finishRace() {
     const { newLap, newMedal, medal } = recordRace(save, { trackId: race.course.track.id, speed, place: you.finalPlace, bestLap: you.bestLap });
     if (newMedal) news.push(`New ${['', 'bronze', 'silver', 'gold'][medal]} medal.`);
     news.push(`${newLap ? 'New best lap' : 'Best lap'} ${clock(newLap ? you.bestLap : save.laps[`${race.course.track.id}/${speed}`])}.`);
-    if (you.cuts) news.push(`${you.cuts} zip ${you.cuts === 1 ? 'cut' : 'cuts'} taken.`);
+    if (you.neatBends) news.push(`${you.neatBends} bends held over 80%.`);
+    if (you.cuts) news.push(`${you.cuts} zip ${you.cuts === 1 ? 'cut' : 'cuts'} taken, ${Object.keys(save.zips).length} of ${TRACKS.length * 2} found.`);
   }
   if (cup) rows.forEach((r, i) => { cup.points[r.kart.id] += POINTS[i]; });
   const lastRound = !cup || cup.round === 2;
   $('hud').hidden = true;
+  makeRoomForBand(stage, false);
   game.mode = 'results';
   resultsScreen(menus, { race, rows, news, points: cup?.points, last: lastRound }, {
     next: () => {
@@ -108,7 +113,7 @@ function finishRace() {
 
 function finishCup() {
   const { cup } = game;
-  const table = RACERS.map((racer, i) => ({ racer, points: cup.points[i], you: i === save.last.racer })).sort((a, b) => b.points - a.points);
+  const table = cup.field.map((racer, i) => ({ racer, points: cup.points[i], you: i === 0 })).sort((a, b) => b.points - a.points);
   const place = table.findIndex((t) => t.you) + 1;
   const key = `${cup.index}/${SPEED_CLASSES[save.last.speed].id}`;
   save.cups[key] = Math.min(save.cups[key] ?? 9, place);
@@ -125,6 +130,7 @@ function reactTo(event) {
   if (mine || event.type === 'go') sound.cue(event.type, event);
   if (event.type === 'snip' && event.loser === race.you) sound.cue('snip');
   narrate(hud, event);
+  if (mine && event.type === 'cut' && findZip(save, race.course.track.id, event.kart.roadId)) shout(hud, 'New zip cut found!', { tone: 'good', small: `${Object.keys(save.zips).length} of ${TRACKS.length * 2}`, aside: true });
   if (mine && event.type === 'lap') announce(`Lap ${event.lap + 1} of ${race.laps}`);
   if (mine && event.type === 'finish') announce(`Finished ${event.place}`);
 }
@@ -191,6 +197,7 @@ function frame(now) {
   }
   sound.follow(game.mode === 'race' && game.fly <= 0 ? focus : null, focus.lap === game.race.laps - 1);
   drawRace(stage, dt, focus);
+  if (game.hud && game.mode === 'race') pinTags(game.hud, stage.camera.lens);
   keepPace(stage, dt);
 }
 

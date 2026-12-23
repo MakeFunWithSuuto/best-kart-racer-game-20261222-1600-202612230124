@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { seededDice } from '../maths.js';
 
-/** Six worlds, each cut from one kind of cloth. */
+/** Eight worlds, each cut from one kind of cloth. */
 export const CLOTHS = {
   gingham: {
     patches: ['#6cc24a', '#8fd35f', '#4fa83d', '#b5e07a', '#f6e27a', '#5cb85a'], verge: '#c9ec8f', road: '#3a3f7d', trim: ['#ff4d4d', '#fff6df'],
@@ -26,6 +26,14 @@ export const CLOTHS = {
   tartan: {
     patches: ['#2f7d4f', '#b8323a', '#256a5a', '#7d2f52', '#3f8f56', '#d9a13a'], verge: '#a9cf7c', road: '#30345f', trim: ['#ffd23f', '#c22d3a'],
     sky: ['#5f9fd6', '#f3e6cf'], fog: '#dfe6dc', sun: '#fff0cf', shade: '#9fb4e6', trees: ['#1f6a45', '#a03b7a', '#2b8a5b', '#d9a13a'], hill: 22, light: 2.9,
+  },
+  satin: {
+    patches: ['#ff9fb8', '#ffc3a8', '#f77fa0', '#ffe0b8', '#e8658f', '#ffb38a'], verge: '#fff0d8', road: '#4a2a6a', trim: ['#19c5b8', '#fff6df'],
+    sky: ['#ff8fa8', '#ffe6b0'], fog: '#ffd9c0', sun: '#ffdca0', shade: '#d59aff', trees: ['#19b5a5', '#ff5f93', '#ffd34d', '#7a5cff'], hill: 6, light: 3.0, sea: '#28c4c0',
+  },
+  burlap: {
+    patches: ['#d8b06a', '#c7964a', '#e8cd8f', '#a8b04a', '#b97a35', '#e0a04a'], verge: '#eed9a2', road: '#3d3350', trim: ['#e8502a', '#fff3d6'],
+    sky: ['#58b0d8', '#fff0c4'], fog: '#f6e8c0', sun: '#ffe6a6', shade: '#a8b8e6', trees: ['#c8502a', '#8a9a2e', '#e8a82a', '#6a7a2a'], hill: 13, light: 3.1,
   },
 };
 
@@ -113,7 +121,7 @@ export function quiltTextures(cloth, name, seed = 5) {
   const size = 1536;
   const s = size / N;
   const dice = seededDice(seed);
-  const prints = { gingham: ['gingham', 'dots', 'plain'], corduroy: ['cord', 'cord', 'dots'], denim: ['plain', 'cord', 'gingham'], lace: ['lace', 'dots', 'lace'], velvet: ['plain', 'dots', 'plain'], tartan: ['plaid', 'plaid', 'plain'] }[name];
+  const prints = { gingham: ['gingham', 'dots', 'plain'], corduroy: ['cord', 'cord', 'dots'], denim: ['plain', 'cord', 'gingham'], lace: ['lace', 'dots', 'lace'], velvet: ['plain', 'dots', 'plain'], tartan: ['plaid', 'plaid', 'plain'], satin: ['plain', 'dots', 'gingham'], burlap: ['cord', 'plaid', 'gingham'] }[name];
   let last = -1;
   const colour = canvas(size, size, (g) => {
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {

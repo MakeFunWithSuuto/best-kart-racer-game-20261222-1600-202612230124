@@ -11,7 +11,7 @@ export function layRibbons(course, seams, racers, you) {
   const ribbons = [];
   course.roads.forEach((road, r) => racers.forEach((racer, who) => {
     const n = road.count;
-    const layer = who === you ? 8 : who; // yours lies on top
+    const layer = who === you ? 12 : who; // yours lies on top
     const geo = new THREE.BufferGeometry();
     const pos = new THREE.BufferAttribute(new Float32Array(n * 12), 3).setUsage(THREE.DynamicDrawUsage);
     const uv = new Float32Array(n * 8);
@@ -34,7 +34,7 @@ export function layRibbons(course, seams, racers, you) {
     mesh.receiveShadow = true;
     mesh.visible = false;
     group.add(mesh);
-    ribbons.push({ road, seam: seams[r][who], mesh, lift: 0.06 + layer * 0.004 });
+    ribbons.push({ road, seam: seams[r][who], mesh, lift: 0.06 + layer * 0.003 });
   }));
   group.userData.ribbons = ribbons;
   return group;

@@ -2,12 +2,16 @@ import * as THREE from 'three';
 import { tensionOf } from '../kart.js';
 import { CLOTHS, feltBump } from './cloth.js';
 import { layRoadMeshes, lightLamps } from './road.js';
+import { postBendSigns } from './signs.js';
 import { dressScenery } from './scenery.js';
 import { buildKart, poseKart } from './karts.js';
 import { layRibbons, refreshRibbons } from './ribbons.js';
 import { buildNotions, syncNotions } from './notions.js';
 import { createSparks, stepSparks, throwSparks } from './sparks.js';
 import { createCamera } from './camera.js';
+import { hangStreaks, rushPast } from './streaks.js';
+
+const BAND = 0.17; // share of the screen the race display covers at the bottom
 
 /** Owns the renderer and whatever race is currently on show. */
 export function createStage(canvas) {
@@ -22,12 +26,21 @@ export function createStage(canvas) {
     const h = innerHeight;
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75) * stage.pace.sharpness);
     renderer.setSize(w, h, false);
-    stage.camera.lens.aspect = w / h;
-    stage.camera.lens.updateProjectionMatrix();
+    const { lens } = stage.camera;
+    lens.aspect = w / h;
+    if (stage.banded) lens.setViewOffset(w, h, 0, h * BAND * 0.5, w, h);
+    else lens.clearViewOffset();
+    lens.updateProjectionMatrix();
   };
   addEventListener('resize', stage.fit);
   stage.fit();
   return stage;
+}
+
+/** Lifts the picture so your kart sits above the race display, or centres it again for menus. */
+export function makeRoomForBand(stage, banded) {
+  stage.banded = banded;
+  stage.fit();
 }
 
 /** Builds the scene for a race: cloth world, karts, seams, tins. */
@@ -48,18 +61,20 @@ export function openRace(stage, race) {
   const models = racers.map((r) => buildKart(r, stage.felt));
   const notions = buildNotions(race.course, stage.felt);
   const sparks = createSparks();
+  const streaks = hangStreaks();
+  const fill = new THREE.DirectionalLight('#ffffff', cloth.night ? 0.7 : 0.95); // follows the camera so no kart shows you a dark back
   scene.add(
     new THREE.HemisphereLight(cloth.sky[1], cloth.patches[0], cloth.night ? 1.5 : 1.35), new THREE.AmbientLight(cloth.shade, cloth.night ? 0.9 : 0.35), sun, sun.target,
-    dressScenery(race.course, cloth, race.course.track.cloth, stage.felt), road, ribbons, notions.group, sparks.points, ...models.map((m) => m.root),
+    dressScenery(race.course, cloth, race.course.track.cloth, stage.felt), road, postBendSigns(race.course, cloth), ribbons, notions.group, sparks.points, streaks, fill, fill.target, ...models.map((m) => m.root),
   );
-  stage.set = { scene, sun, road, ribbons, models, notions, sparks, race, cloth };
+  stage.set = { scene, sun, road, ribbons, models, notions, sparks, streaks, fill, race, cloth };
   stage.camera.yaw = null;
   stage.camera.at.set(0, 0, 0);
 }
 
 function closeRace(stage) {
   stage.set?.scene.traverse((o) => {
-    o.geometry?.dispose();
+    if (!o.geometry?.userData.shared) o.geometry?.dispose();
     for (const m of [o.material].flat()) { m?.map?.dispose(); m?.dispose(); }
   });
   stage.set = null;
@@ -94,6 +109,8 @@ export function drawRace(stage, dt, focus) {
   syncRace(stage, dt, focus);
   const eye = stage.camera.lens.position;
   for (const { root } of stage.set.models) if (root.position.distanceTo(eye) < 4.4) root.visible = false; // never block the view
+  stage.set.fill.position.copy(eye);
+  stage.set.fill.target.position.set(focus.x, focus.y, focus.z);
   stage.renderer.render(stage.set.scene, stage.camera.lens);
 }
 
@@ -122,6 +139,7 @@ export function syncRace(stage, dt, focus) {
   refreshRibbons(set.ribbons);
   syncNotions(set.notions, race, stage.clock);
   lightLamps(set.road, race.phase === 'lights' ? Math.max(0, Math.floor(race.time + 3)) + (race.time > -3 ? 1 : 0) : race.time < 2.5 ? 'go' : null);
+  rushPast(set.streaks, focus, dt);
   stepSparks(set.sparks, dt, renderer.domElement.height);
   const reach = new THREE.Vector3(Math.sin(focus.heading) * 22, 0, Math.cos(focus.heading) * 22);
   set.sun.target.position.set(focus.x, focus.y, focus.z).add(reach);
@@ -138,7 +156,7 @@ function trailSparks(sparks, k, dt) {
   if (k.drift.dir !== 0 && !k.air) {
     const colour = TENSION_COLOURS[tensionOf(k)];
     for (const s of [-1, 1]) if (chance(48)) throwSparks(sparks, 'spark', 1, back(s, 0.2, 1.2), { colour, speed: 3.4, up: 3.4, size: 0.5 + tensionOf(k) * 0.14, life: 0.34, spread: 0.2 });
-    if (chance(24)) throwSparks(sparks, 'puff', 1, back(-k.drift.dir * 0.8), { colour: '#ffffff', speed: 1, up: 1.2, size: 0.7, life: 0.5 });
+    for (const s of [-1, 1]) if (chance(34)) throwSparks(sparks, 'puff', 1, back(s, 0.2, 1.5), { colour: '#fff6e6', speed: 1.4, up: 1.6, size: 1.0, life: 0.7 });
   }
   if (k.boost.time > 0 && chance(40)) throwSparks(sparks, 'spark', 1, back(0, 0.8, 1.9), { colour: '#ffd23f', speed: 2, up: 1, size: 0.7, life: 0.35 });
   if (k.stitches > 0 && k.speed > 12 && chance(26)) throwSparks(sparks, 'snip', 1, back(0, 0.3, 1.4), { colour: k.racer.thread, speed: 1.6, up: 3, size: 0.45, life: 0.5, fall: 5 });

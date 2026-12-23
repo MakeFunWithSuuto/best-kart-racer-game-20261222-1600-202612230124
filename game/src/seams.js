@@ -69,11 +69,3 @@ export function ripAhead(seams, course, who, roadId, slot, slots) {
   }
   return cut;
 }
-
-/** Share of the lap this racer has sewn, 0 to 1. */
-export function sewnShare(seams, who) {
-  const { stitches } = seams[0][who];
-  let n = 0;
-  for (const s of stitches) if (s) n++;
-  return n / stitches.length;
-}

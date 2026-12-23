@@ -24,7 +24,8 @@ export function createKart(id, racer, speedClass, place) {
     drift: { dir: 0, angle: 0, wound: 0 },
     boost: { time: 0, power: 0 },
     stitches: 0, rough: false, draft: 0,
-    spin: 0, safe: 0, shield: 0, iron: 0, gold: 0, bumped: 0,
+    spin: 0, safe: 0, shield: 0, iron: 0, gold: 0, bumped: 0, stiff: 0, magnet: 0,
+    neat: { time: 0, power: 0 }, bend: null,
     item: null, uses: 0, drawing: 0,
     input: { steer: 0, gas: 0, brake: 0, drift: false, item: false },
     was: { drift: false, item: false },
@@ -36,8 +37,9 @@ export const tensionOf = (kart) => TENSIONS.filter((t) => kart.drift.wound >= t.
 
 export function stepKart(race, kart, dt) {
   const { input, handling, drift } = kart;
-  for (const t of ['safe', 'shield', 'iron', 'gold', 'bumped']) kart[t] = Math.max(0, kart[t] - dt);
+  for (const t of ['safe', 'shield', 'iron', 'gold', 'bumped', 'stiff', 'magnet']) kart[t] = Math.max(0, kart[t] - dt);
   kart.boost.time = Math.max(0, kart.boost.time - dt);
+  kart.neat.time = Math.max(0, kart.neat.time - dt);
   if (kart.boost.time === 0) kart.boost.power = 0;
 
   if (kart.spin > 0) {
@@ -67,7 +69,7 @@ function steerAndDrift(race, kart, dt) {
     kart.vy = 4.2;
     kart.air = true;
   }
-  if (drift.dir === 0 && input.drift && Math.abs(input.steer) > 0.25 && kart.speed > 11) {
+  if (drift.dir === 0 && input.drift && Math.abs(input.steer) > 0.25 && kart.speed > 11 && kart.stiff === 0) {
     drift.dir = Math.sign(input.steer);
     drift.wound = 0;
     race.tell('drift', kart);
@@ -107,7 +109,7 @@ function nextSpeed(kart, dt) {
   let target = handling.top * (kart.pace ?? 1);
   const boosting = boost.time > 0 || kart.iron > 0;
   if (kart.rough && !boosting) target *= ROUGH;
-  target += SEAM_SPEED[kart.stitches] + (kart.draft > 0.7 ? 1.8 : 0) + (kart.gold > 0 ? 2 : 0);
+  target += SEAM_SPEED[kart.stitches] + (kart.draft > 0.7 ? 1.8 : 0) + (kart.gold > 0 ? 2 : 0) + (kart.neat.time > 0 ? kart.neat.power : 0) + (kart.magnet > 0 ? 6 : 0);
   if (kart.iron > 0) target += 8;
   else if (boost.time > 0) target += boost.power;
   if (kart.drift.dir === 0) target *= 1 - 0.07 * Math.abs(input.steer);
@@ -129,6 +131,7 @@ function settleOnRoad(race, kart, dt) {
       road = cut;
       at = locate(cut, kart.x, kart.z, null);
       race.tell('cut', kart);
+      kart.zipped = { cut, at: race.time };
       kart.cuts++;
     }
   } else {
@@ -137,6 +140,7 @@ function settleOnRoad(race, kart, dt) {
       kart.roadId = 0;
       road = course.main;
       at = back;
+      leaveCut(race, kart, back.slot);
     }
   }
   const limit = road.half + (kart.roadId === 0 ? VERGE : 1.4);
@@ -173,6 +177,14 @@ function settleOnRoad(race, kart, dt) {
     kart.vy = 0;
     kart.air = false;
   } else kart.air = true;
+}
+
+/** Works out what a zip cut was worth against driving the long way round. */
+function leaveCut(race, kart, slot) {
+  const { cut, at } = kart.zipped ?? {};
+  kart.zipped = null;
+  if (!cut || wrapSlot(race.course.main, Math.floor(slot) - cut.to + 20) > 40) return;
+  race.tell('unzip', kart, { saved: cut.span / (kart.handling.top * 0.97) - (race.time - at) });
 }
 
 /** A kart that leaves the road beside a zip cut's mouth has found it. */

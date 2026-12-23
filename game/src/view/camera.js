@@ -18,9 +18,9 @@ export function chaseKart(cam, kart, dt, lookBack = false) {
   cam.back = ease(cam.back, pushed, 5, dt);
   cam.fov = ease(cam.fov, 62 + 13 * cam.back + clamp((kart.speed - 20) * 0.3, 0, 4), 6, dt);
   const yaw = cam.yaw + (lookBack ? Math.PI : 0);
-  const gap = 7.0 + cam.back * 0.7;
-  lens.position.set(kart.x - Math.sin(yaw) * gap, cam.height + 3.9, kart.z - Math.cos(yaw) * gap);
-  cam.look.set(kart.x + Math.sin(yaw) * 7, cam.height + 1.15, kart.z + Math.cos(yaw) * 7);
+  const gap = 7.9 + cam.back * 0.7;
+  lens.position.set(kart.x - Math.sin(yaw) * gap, cam.height + 4.3, kart.z - Math.cos(yaw) * gap);
+  cam.look.set(kart.x + Math.sin(yaw) * 7, cam.height + 1.0, kart.z + Math.cos(yaw) * 7);
   settle(cam, dt);
 }
 
@@ -39,8 +39,8 @@ export function flyGrid(cam, race, t, dt) {
 
 /** Fixed trackside cameras: [slot, metres right, height] for the lens and for what it looks at. */
 const TRACKSIDE = {
-  grid: { eye: [2.8, 1.2, 3.5], look: [-7, -0.9, 1.0], fov: 54 },
-  flag: { eye: [6.8, 4.4, 2.4], look: [-3, -0.6, 3.3], fov: 60 },
+  grid: { eye: [3.4, -0.4, 3.5], look: [-7, 0.2, 0.4], fov: 52 },
+  flag: { eye: [8.8, 3.2, 2.2], look: [-3, 0.1, 4.8], fov: 63 },
 };
 
 export function tracksideShot(cam, race, spot, dt) {

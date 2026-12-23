@@ -1,32 +1,43 @@
-import { clock } from './maths.js';
-import { SEAM_SPEED, sewnShare } from './seams.js';
+import { clock, ordinal } from './maths.js';
+import { SEAM_SPEED } from './seams.js';
 import { TENSIONS, tensionOf } from './kart.js';
 import { ITEMS, incomingThreat } from './items.js';
 import { ITEM_ICONS } from './icons.js';
+import { fieldSpread, secondsApart } from './race.js';
+import { nextBend } from './bends.js';
+import { SLOT } from './course.js';
+import { tallyLabel } from './tally.js';
 
-const PLACE_TAIL = ['st', 'nd', 'rd', 'th', 'th', 'th', 'th', 'th'];
-
-/** Lap counter, place, running order, item, drift tension, seam speed, map and incoming warning. */
+/** Lap counter, place, running order with gaps, item, drift tension, what your driving just earned, map and incoming warning. */
 export function buildHud(root, race, portraits) {
   const you = race.karts[Math.max(0, race.you)];
   root.style.setProperty('--thread', you.racer.thread);
   root.innerHTML = `
-    <div class="place" ${race.solo ? 'hidden' : ''}><b></b><i></i></div>
-    <ol class="order" ${race.solo ? 'hidden' : ''}></ol>
     <div class="item patch"><span class="picture"></span><em></em></div>
-    <div class="laps patch"><small>Lap</small><b></b><time></time><p class="split"></p></div>
-    <div class="map">${mapOf(race)}</div>
-    <div class="needle"><div class="speed"><b></b> km/h</div><div class="seam"></div><div class="share"></div></div>
-    <div class="tension"><b>Drift boost</b>${TENSIONS.map((t) => `<span><i></i>${t.name}</span>`).join('')}</div>
+    <div class="map">${mapOf(race)}<b>${race.course.track.name}</b></div>
+    <div class="tags" aria-hidden="true"></div>
+    <div class="tension">${TENSIONS.map((t) => `<span>${t.name} <i>+${Math.round(t.power * 3.6)}</i></span>`).join('')}</div>
+    <div class="band">
+      <div class="place"><b></b><i></i><u>${race.solo ? '' : `of ${race.karts.length}`}</u></div>
+      <div class="laps"><b></b><time></time><p class="split"></p></div>
+      <div class="pay"><small></small><b></b></div>
+      <div class="pack"></div>
+      <div class="speed"><b></b> km/h</div>
+    </div>
+    <div class="tally">${tallyLabel()}</div>
     <div class="threat" hidden></div>
     <div class="shout" aria-hidden="true"></div>
     <div class="lamps" aria-hidden="true"></div>`;
   const $ = (q) => root.querySelector(q);
-  const order = $('.order');
-  order.innerHTML = race.solo ? '' : race.karts.map((k) => `<li style="--c:${k.racer.thread}"><img src="${portraits[k.racer.index]}" alt=""><span>${k.racer.name}</span></li>`).join('');
+  const tags = race.solo ? [] : race.karts.map((k) => {
+    const tag = document.createElement('p');
+    tag.style.setProperty('--c', k.racer.thread);
+    $('.tags').append(tag);
+    return tag;
+  });
   return {
-    root, race, rows: [...order.children], dots: [...root.querySelectorAll('.map .dot')], own: $('.map .own'), shoutUntil: 0, shown: {},
-    el: { place: $('.place b'), tail: $('.place i'), item: $('.item'), picture: $('.picture'), itemName: $('.item em'), lap: $('.laps b'), time: $('.laps time'), split: $('.split'), speed: $('.speed b'), seam: $('.seam'), share: $('.share'), bars: [...root.querySelectorAll('.tension span')], tension: $('.tension'), threat: $('.threat'), shout: $('.shout'), lamps: $('.lamps') },
+    root, race, tags, faces: portraits, earned: null, dots: [...root.querySelectorAll('.map .dot')], own: $('.map .own'), shoutUntil: 0, shown: {},
+    el: { place: $('.place b'), tail: $('.place i'), item: $('.item'), picture: $('.picture'), itemName: $('.item em'), lap: $('.laps b'), time: $('.laps time'), split: $('.split'), speed: $('.speed b'), pack: $('.pack'), pay: $('.pay'), payWhy: $('.pay small'), payWhat: $('.pay b'), bars: [...root.querySelectorAll('.tension span')], tension: $('.tension'), threat: $('.threat'), shout: $('.shout'), lamps: $('.lamps') },
   };
 }
 
@@ -57,15 +68,12 @@ function put(hud, key, value, write) {
 export function updateHud(hud) {
   const { race, el } = hud;
   const you = race.karts[Math.max(0, race.you)];
-  put(hud, 'place', you.place, (p) => { el.place.textContent = p; el.tail.textContent = PLACE_TAIL[p - 1]; });
-  put(hud, 'lap', Math.min(race.laps, you.lap + 1), (n) => { el.lap.innerHTML = `${n}<s>/${race.laps}</s>`; el.lap.parentElement.classList.toggle('last', n === race.laps); });
+  put(hud, 'place', you.place, (p) => { el.place.textContent = p; el.tail.textContent = ordinal(p).slice(-2); });
+  put(hud, 'lap', Math.min(race.laps, you.lap + 1), (n) => { el.lap.innerHTML = `Lap ${n}<s>/${race.laps}</s>`; el.lap.parentElement.classList.toggle('last', n === race.laps); });
   put(hud, 'time', clock(Math.max(0, you.finished || race.time)), (t) => { el.time.textContent = t; });
   put(hud, 'speed', Math.round(Math.abs(you.speed) * 3.6), (s) => { el.speed.textContent = s; });
-  put(hud, 'seam', you.stitches, (n) => {
-    el.seam.className = `seam on${n}`;
-    el.seam.textContent = n ? `${['', 'Single', 'Double', 'Triple'][n]} stitch  +${Math.round(SEAM_SPEED[n] * 3.6)} km/h` : 'Drift to sew. Ride your seam next lap.';
-  });
-  put(hud, 'share', Math.round(sewnShare(race.seams, you.id) * 100), (n) => { el.share.style.setProperty('--sewn', `${n}%`); el.share.textContent = `${n}% of the road sewn`; });
+  const pay = payingNow(hud, you);
+  put(hud, 'pay', pay.join('|'), () => { [el.pay.className, el.payWhy.textContent, el.payWhat.textContent] = [`pay ${pay[0]} ${pay[2].length > 11 ? 'long' : ''}`, pay[1], pay[2]]; });
   put(hud, 'item', you.drawing > 0 ? `draw${Math.floor(you.drawing * 12)}` : `${you.item}:${you.uses}`, () => drawItemPatch(hud, you));
   put(hud, 'tension', you.drift.dir === 0 ? -1 : tensionOf(you), (n) => {
     el.tension.classList.toggle('winding', n >= 0);
@@ -79,13 +87,72 @@ export function updateHud(hud) {
       el.threat.style.setProperty('--lean', Math.max(-1, Math.min(1, threat.right / 5)));
     }
   });
-  race.order.forEach((k, i) => {
-    const row = hud.rows[k.id];
-    if (row) put(hud, `row${k.id}`, i, () => { row.style.setProperty('--row', i); row.classList.toggle('you', k.id === race.you); });
-  });
+  if (!race.solo) showGaps(hud, you);
   race.karts.forEach((k, i) => hud.dots[i].setAttribute('transform', `translate(${at(k.x, k.z)})`));
   drawOwnSeam(hud, you);
   if (hud.shoutUntil && race.time > hud.shoutUntil) { el.shout.className = 'shout'; hud.shoutUntil = 0; }
+}
+
+/** The one line that says what your driving is worth right now: [tone, why, what]. */
+function payingNow(hud, you) {
+  const { race, earned } = hud;
+  const speed = (n) => `+${Math.round(n * 3.6)} km/h`;
+  if (race.phase === 'lights') return ['neat', 'Launch on the second light', '+25 km/h'];
+  if (earned && race.time < earned.until) return earned.words;
+  if (you.roadId !== 0) {
+    const cut = race.course.roads[you.roadId];
+    return ['good', 'Zip cut: boost through it', `${Math.round(cut.span - cut.count * SLOT)} m shorter`];
+  }
+  if (you.magnet > 0) return ['good', 'Pin Magnet', `Hauled in ${speed(6)}`];
+  if (you.stitches > 0) return ['seam', `Riding your ${['', 'single', 'double', 'triple'][you.stitches]} seam`, speed(SEAM_SPEED[you.stitches])];
+  if (you.drift.dir !== 0) return ['sewing', 'Sewing your seam for next lap', speed(SEAM_SPEED[1])];
+  if (you.draft > 0.7) return ['good', 'Tucked in the slipstream', speed(1.8)];
+  const ahead = nextBend(race, you);
+  if (ahead && ahead.gap < 90) return ['plain', `Hold the chalk line in ${Math.ceil(ahead.gap / 10) * 10} m`, ahead.bend.name];
+  return ['plain', 'Drift to sew a seam', 'Ride it next lap'];
+}
+
+/** The winning margin, or the gap to the winner. */
+function finishWords(hud, kart, place) {
+  const { race } = hud;
+  if (race.solo) return;
+  const chaser = race.order.find((k) => k !== kart && !k.finished);
+  const first = race.karts.find((k) => k.finalPlace === 1);
+  if (place === 1) earn(hud, 'neat', 'You cross the line first', chaser ? `Won by ${secondsApart(chaser, kart).toFixed(1)} s` : 'You win');
+  else earn(hud, 'plain', `${first.racer.name} won it`, `${(kart.finished - first.finished).toFixed(1)} s off the win`);
+  hud.earned.until += 9;
+}
+
+function earn(hud, tone, why, what) {
+  hud.earned = { words: [tone, why, what], until: hud.race.time + 2.2 };
+}
+
+/** Who is just ahead, who is just behind, and how tight the whole field is. Refreshed four times a second. */
+function showGaps(hud, you) {
+  const { race, faces, el } = hud;
+  put(hud, 'gaps', you.finished ? 'over the line' : `${Math.floor(race.time * 4)}/${you.place}`, () => {
+    const near = [[race.order[you.place - 2], 'ahead'], [race.order[you.place], 'behind']];
+    const row = ([k, where]) => (k ? `<span class="${where}"><img src="${faces[k.racer.index]}" alt="">${k.racer.name}<i>${race.time < 1 ? '' : `${Math.abs(secondsApart(you, k)).toFixed(1)} s`}</i></span>` : `<span class="${where}">${where === 'ahead' ? 'Nobody ahead' : 'Nobody behind'}</span>`);
+    el.pack.innerHTML = `<b>${race.karts.length} karts ${race.time < 1 ? 'lined up' : `in ${fieldSpread(race).toFixed(1)} s`}</b>${near.map(row).join('')}`;
+  });
+}
+
+/** Pins a place and a name over every rival close enough to matter. `lens` is the camera the race is seen through. */
+export function pinTags(hud, lens) {
+  const { race, tags } = hud;
+  const you = race.karts[Math.max(0, race.you)];
+  const spot = lens.position.clone();
+  race.karts.forEach((k, i) => {
+    const tag = tags[i];
+    if (!tag) return;
+    const far = Math.hypot(k.x - lens.position.x, k.z - lens.position.z);
+    spot.set(k.x, k.y + 3.9, k.z).project(lens);
+    const seen = k !== you && far > 6 && far < 62 && spot.z < 1 && Math.abs(spot.x) < 0.96 && !(spot.x > 0.46 && spot.y > 0.24) && race.time > 0 && !race.karts.some((o) => o !== k && o !== you && o.place < k.place && Math.abs(o.metres - k.metres) < 5 && Math.abs(o.right - k.right) < 2.4);
+    tag.hidden = !seen;
+    if (!seen) return;
+    put(hud, `tag${i}`, k.place, () => { tag.innerHTML = `<b>${k.place}</b>${k.racer.name}`; });
+    tag.style.transform = `translate(-50%, -100%) translate(${((spot.x + 1) / 2) * innerWidth}px, ${((1 - spot.y) / 2) * innerHeight}px) scale(${Math.max(0.62, Math.min(1, 17 / far))})`;
+  });
 }
 
 function drawItemPatch(hud, you) {
@@ -96,6 +163,7 @@ function drawItemPatch(hud, you) {
   item.classList.toggle('empty', !id);
   item.classList.toggle('rolling', rolling);
   picture.innerHTML = id ? ITEM_ICONS[id] : '';
+  item.classList.toggle('comeback', !rolling && Boolean(id) && you.drawnFrom >= 8);
   itemName.textContent = rolling ? 'Drawing...' : id ? `${ITEMS[id].name}${you.uses > 1 ? ` x${you.uses}` : ''}` : 'No item';
 }
 
@@ -139,6 +207,10 @@ export function narrate(hud, event) {
   }
   const says = {
     cut: () => shout(hud, 'Zip cut!', { tone: 'good', small: 'Boost through the shortcut', aside: true }),
+    neat: () => earn(hud, 'neat', `${event.name}, line held ${Math.round(event.share * 100)}%`, `+${event.gain} km/h`),
+    unzip: () => earn(hud, event.saved > 0 ? 'good' : 'plain', 'Zip cut', event.saved > 0 ? `${event.saved.toFixed(1)} s saved` : `${(-event.saved).toFixed(1)} s lost. Boost through it`),
+    climb: () => shout(hud, `Up ${event.from - event.to} places!`, { tone: 'good', small: `${ordinal(event.from)} to ${ordinal(event.to)} in ten seconds`, aside: true }),
+    dropped: () => shout(hud, 'Item lost!', { tone: 'bad', small: `${race.karts[event.by].racer.name} threw mothballs`, aside: true }),
     snip: () => shout(hud, 'Snip!', { small: `You cut ${race.karts[event.loser].racer.name}'s seam`, aside: true }),
     spin: () => shout(hud, 'Spun!', { tone: 'bad', small: `${ITEMS[event.cause].name}. One spin, then you are safe.` }),
     blocked: () => shout(hud, 'Blocked!', { tone: 'good', small: 'The thimble took it' }),
@@ -147,7 +219,7 @@ export function narrate(hud, event) {
       showSplit(hud, event.took, Math.min(kart.bestLap, event.took));
       shout(hud, event.lap === race.laps - 1 ? 'Final lap!' : `Lap ${event.lap + 1}`, { small: 'Your seams are waiting', time: 2 });
     },
-    finish: () => shout(hud, 'Finish!', { tone: 'stitch', small: `${event.place === 1 ? 'First' : `Place ${event.place}`} in ${clock(kart.finished)}`, time: 6 }),
+    finish: () => finishWords(hud, kart, event.place) ?? shout(hud, 'Finish!', { tone: 'stitch', small: `${event.place === 1 ? 'First' : `Place ${event.place}`} in ${clock(kart.finished)}`, time: 6, aside: true }),
   };
   says[type]?.();
 }

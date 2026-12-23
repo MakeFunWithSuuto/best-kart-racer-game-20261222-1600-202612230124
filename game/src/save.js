@@ -1,5 +1,5 @@
 const KEY = 'bobbin-derby';
-const blank = () => ({ laps: {}, medals: {}, cups: {}, ghosts: {}, options: { mouse: false, sound: true, chalk: true }, last: { racer: 0, speed: 1 } });
+const blank = () => ({ laps: {}, medals: {}, cups: {}, ghosts: {}, zips: {}, options: { mouse: false, sound: true, chalk: true }, last: { racer: 0, speed: 1 } });
 
 /** Best laps, medals, cup wins and options, kept in this browser only. */
 export function openSave() {
@@ -37,5 +37,14 @@ export function keepGhost(save, trackId, time, trail) {
   return true;
 }
 
-/** Medals won on the twelve tracks. Mirrored tracks keep their own records and do not count here. */
+/** Remembers which zip cuts you have found. Returns true the first time. */
+export function findZip(save, trackId, cut) {
+  const key = `${trackId.replace('-mirror', '')}/${cut}`;
+  if (save.zips[key]) return false;
+  save.zips[key] = 1;
+  save.keep();
+  return true;
+}
+
+/** Medals won on the 24 tracks. Mirrored tracks keep their own records and do not count here. */
 export const medalCount = (save) => Object.keys(save.medals).filter((key) => !key.includes('-mirror/')).length;

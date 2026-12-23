@@ -1,21 +1,38 @@
-export const RACERS = rosterOfEight(); // 8 stuffed toys: speed, grip, weight, thread colour
+import { seededDice } from './maths.js';
 
-function rosterOfEight() {
-  const toy = (name, kind, nose, thread, dark, speed, grip, zip, weight, line) =>
-    ({ name, kind, nose, thread, dark, speed, grip, zip, weight, line });
-  return [
-    toy('Tansy', 'hare', 'spool', '#ffc91f', '#c98200', 3, 4, 4, 2, 'Quick off the grid. Her drifts sew the longest seams.'),
-    toy('Bramwell', 'bear', 'iron', '#e8303a', '#8f1220', 5, 2, 2, 5, 'Slow to wake, then nobody can hold him on a straight.'),
-    toy('Pim', 'mouse', 'thimble', '#19b5f1', '#0a5f97', 2, 4, 5, 1, 'Light as lint. Finds every zip cut before you do.'),
-    toy('Olwen', 'owl', 'spool', '#9a55ff', '#5320a8', 4, 3, 3, 3, 'Reads the chalk line and never leaves it.'),
-    toy('Fergus', 'frog', 'thimble', '#74d420', '#3a7d0c', 3, 5, 3, 2, 'Corners like the road was sewn for him.'),
-    toy('Dotty', 'cat', 'iron', '#ff4fa3', '#a81460', 4, 4, 2, 3, 'Cuts across your seam, then waves.'),
-    toy('Rufus', 'fox', 'spool', '#ff7a1a', '#a84300', 4, 2, 4, 3, 'Saves his items for the last corner.'),
-    toy('Biscuit', 'elephant', 'thimble', '#fff3dc', '#a89a80', 5, 1, 3, 5, 'Bumps first and apologises afterwards.'),
-  ];
+const toy = (name, kind, body, thread, dark, [speed, grip, zip, weight], line) => ({ name, kind, body, thread, dark, speed, grip, zip, weight, line });
+
+/** 16 stuffed racers in 8 kinds of kart. The four numbers are speed, grip, zip and weight, out of five. */
+export const RACERS = [
+  toy('Tansy', 'hare', 'spool', '#ffc91f', '#c98200', [3, 4, 4, 2], 'Quick off the grid. Her drifts sew the longest seams.'),
+  toy('Bramwell', 'bear', 'iron', '#e8303a', '#8f1220', [5, 2, 2, 5], 'Slow to wake, then nobody can hold him on a straight.'),
+  toy('Pim', 'mouse', 'thimble', '#19b5f1', '#0a5f97', [2, 4, 5, 1], 'Light as lint. Finds every zip cut before you do.'),
+  toy('Olwen', 'owl', 'machine', '#9a55ff', '#5320a8', [4, 3, 3, 3], 'Reads the chalk line and never leaves it.'),
+  toy('Fergus', 'frog', 'clog', '#74d420', '#3a7d0c', [3, 5, 3, 2], 'Corners like the road was sewn for him.'),
+  toy('Dotty', 'cat', 'cushion', '#ff4fa3', '#a81460', [4, 4, 2, 3], 'Cuts across your seam, then waves.'),
+  toy('Rufus', 'fox', 'shears', '#ff7a1a', '#a84300', [4, 2, 4, 3], 'Saves his items for the last corner.'),
+  toy('Biscuit', 'elephant', 'basket', '#fff3dc', '#a89a80', [5, 1, 3, 5], 'Bumps first and apologises afterwards.'),
+  toy('Mabel', 'pig', 'thimble', '#ff8f7a', '#b04a3a', [3, 3, 4, 4], 'Never misses a tin. Never shares one either.'),
+  toy('Ping', 'penguin', 'iron', '#4a5068', '#23263a', [4, 1, 5, 2], 'Learned to drive on ice. Still thinks it is ice.'),
+  toy('Hettie', 'hedgehog', 'cushion', '#a3683c', '#5e3818', [2, 5, 4, 2], 'Keeps her own pins. Mind the back of her kart.'),
+  toy('Duncan', 'duck', 'basket', '#8df0c4', '#2e9a74', [3, 4, 3, 3], 'Drives in a line and expects you to follow.'),
+  toy('Colm', 'crocodile', 'shears', '#12a896', '#075f55', [5, 3, 1, 4], 'Snips more seams than the other fifteen together.'),
+  toy('Wilf', 'sheep', 'spool', '#c4d2ea', '#7486a8', [2, 3, 5, 3], 'Supplies the thread. Takes it back at the flag.'),
+  toy('Rory', 'lion', 'machine', '#c22bb8', '#741070', [4, 4, 1, 5], 'All mane and top speed.'),
+  toy('Bao', 'panda', 'clog', '#3e5bf0', '#1c2f9c', [3, 3, 3, 4], 'Naps on the grid. Wakes up in second.'),
+];
+RACERS.forEach((r, i) => { r.index = i; });
+
+export const FIELD = 12; // karts on the grid
+
+/** You, then eleven rivals drawn from the other fifteen. */
+export function pickField(you, seed, size = FIELD) {
+  const dice = seededDice(seed + 77);
+  const rest = RACERS.filter((r) => r.index !== you).map((racer) => ({ racer, lot: dice() })).sort((a, b) => a.lot - b.lot);
+  return [RACERS[you], ...rest.slice(0, size - 1).map((r) => r.racer)];
 }
 
-/** The five bars on the racer card, turned into numbers the kart drives by. */
+/** The bars on the racer card, turned into numbers the kart drives by. */
 export function handlingOf(racer, speedClass) {
   return {
     top: (25.2 + racer.speed * 0.42) * speedClass.pace,

@@ -6,9 +6,10 @@ export const VERGE = 5; // soft batting between the hem and the pins
 /** Turns a track's control points into a drivable course: road, zip cuts, racing line, tins, grid. */
 export function buildCourse(pattern) {
   const track = cutToSize(pattern);
-  const main = layRoad(closedCurve(track.pts), true, track.width / 2);
+  const main = layRoad(closedCurve(track.pts, track.zips ? 26 : 7), true, track.width / 2);
   const course = { track, main, roads: [main], cuts: [], length: main.count * SLOT };
   for (const cut of track.cuts) addZipCut(course, cut);
+  for (const [from, to] of track.zips ?? []) addZipCut(course, tangentCut(main, from, to));
   main.line = racingLine(main);
   course.tins = placeTins(course);
   course.elastic = track.elastic.map((f) => ({ slot: Math.round(f * main.count) % main.count, side: 0 }));
@@ -29,14 +30,14 @@ function catmull(p0, p1, p2, p3, t) {
   return p1.map((v, i) => 0.5 * (2 * v + (p2[i] - p0[i]) * t + (2 * p0[i] - 5 * v + 4 * p2[i] - p3[i]) * a + (3 * v - p0[i] - 3 * p2[i] + p3[i]) * b));
 }
 
-function closedCurve(pts) {
+function closedCurve(pts, softness) {
   const n = pts.length;
   const fine = [];
   for (let i = 0; i < n; i++) {
     const quad = [pts[(i + n - 1) % n], pts[i], pts[(i + 1) % n], pts[(i + 2) % n]];
     for (let k = 0; k < 40; k++) fine.push(catmull(...quad, k / 40));
   }
-  return roundOff(fine, true);
+  return roundOff(fine, true, softness);
 }
 
 function openCurve(pts) {
@@ -50,10 +51,10 @@ function openCurve(pts) {
 }
 
 /** Relaxes kinks so no bend is tighter than a drift can hold. */
-function roundOff(fine, closed) {
+function roundOff(fine, closed, softness = 7) {
   const n = fine.length;
   let pts = fine;
-  for (let pass = 0; pass < 7; pass++) {
+  for (let pass = 0; pass < softness; pass++) {
     pts = pts.map((p, i) => {
       const a = pts[closed ? (i + n - 6) % n : Math.max(0, i - 6)];
       const b = pts[closed ? (i + 6) % n : Math.min(n - 1, i + 6)];
@@ -153,6 +154,15 @@ export function heightOn(road, slot) {
   return lerp(road.y[i], road.y[wrapSlot(road, i + 1)], slot - Math.floor(slot));
 }
 
+/** A cut that leaves and rejoins along the road's own direction, so both mouths open where the road bends away. */
+function tangentCut(main, from, to) {
+  const [a, b] = [from, to].map((share) => Math.round(share * main.count) % main.count);
+  const far = Math.hypot(main.x[b] - main.x[a], main.z[b] - main.z[a]) * 0.34;
+  const p = [[main.x[a], main.z[a]], [main.x[a] + main.tx[a] * far, main.z[a] + main.tz[a] * far], [main.x[b] - main.tx[b] * far, main.z[b] - main.tz[b] * far], [main.x[b], main.z[b]]];
+  const at = (t) => [0, 1].map((k) => (1 - t) ** 3 * p[0][k] + 3 * (1 - t) ** 2 * t * p[1][k] + 3 * (1 - t) * t * t * p[2][k] + t ** 3 * p[3][k]);
+  return { from: at(0), to: at(1), via: [0.2, 0.4, 0.6, 0.8].map(at) };
+}
+
 /** A zip cut leaves the road at one slot and rejoins it further on, through loose batting. */
 function addZipCut(course, cut) {
   const { main } = course;
@@ -208,10 +218,10 @@ function tinAt(road, roadId, slot, right) {
   return { roadId, slot, right, x, y, z, back: 0 };
 }
 
-/** Eight places in two staggered columns behind the line. */
+/** Twelve places in two staggered columns behind the line. */
 function startingGrid(course) {
   const { main } = course;
-  return Array.from({ length: 8 }, (_, i) => {
+  return Array.from({ length: 12 }, (_, i) => {
     const slot = wrapSlot(main, main.count - 3 - Math.floor(i * 1.6));
     const right = (i % 2 ? 1 : -1) * main.half * 0.4;
     const [x, y, z] = pointOn(main, slot, right);

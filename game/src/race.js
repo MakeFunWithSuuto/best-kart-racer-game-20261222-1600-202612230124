@@ -4,6 +4,7 @@ import { createSeams } from './seams.js';
 import { bumpKarts, createKart, giveBoost, stepKart } from './kart.js';
 import { collectTins, stepShots, useItem } from './items.js';
 import { steerRival } from './rivals.js';
+import { findBends, gradeLine } from './bends.js';
 
 export const STEP = 1 / 60;
 export const LAPS = 3;
@@ -12,6 +13,7 @@ export const COUNT_IN = 3.6; // seconds of lights before the flag
 /** phase: 'lights' -> 'racing' -> 'done'. `you` is the player's kart index, or -1 for a show race. */
 export function createRace({ course, racers, speedClass, you, seed, laps = LAPS, solo = false }) {
   const dice = seededDice(seed);
+  course.bends ??= findBends(course.main, course.track.bends);
   const field = solo ? [racers[you]] : racers;
   const race = {
     course, speedClass, dice, laps, solo, you: solo ? 0 : you,
@@ -31,14 +33,14 @@ export function createRace({ course, racers, speedClass, you, seed, laps = LAPS,
   return race;
 }
 
-/** You start fifth on the grid: four to catch, three to hold off. */
+/** You start eighth on the grid: seven to catch, four to hold off. */
 function gridOrder(count, you, dice) {
   const seats = Array.from({ length: count }, (_, i) => i);
   for (let i = count - 1; i > 0; i--) {
     const j = Math.floor(dice() * (i + 1));
     [seats[i], seats[j]] = [seats[j], seats[i]];
   }
-  const want = Math.min(4, count - 1);
+  const want = Math.min(7, count - 1);
   if (you >= 0) {
     const holder = seats.indexOf(want);
     [seats[holder], seats[you]] = [seats[you], seats[holder]];
@@ -65,6 +67,8 @@ export function stepRace(race, playerInput) {
     stepKart(race, kart, dt);
     rideSlipstream(race, kart, dt);
     rideElastic(race, kart);
+    gradeLine(race, kart);
+    letMagnetGo(race, kart);
   }
   bumpKarts(race, race.karts);
   collectTins(race, dt);
@@ -104,6 +108,13 @@ function rideElastic(race, kart) {
   }
 }
 
+/** The Pin Magnet lets go once you are on the bumper of the racer ahead. */
+function letMagnetGo(race, kart) {
+  if (kart.magnet === 0) return;
+  const prey = race.order[kart.place - 2];
+  if (!prey || prey.metres - kart.metres < 4) kart.magnet = 0;
+}
+
 function crossLine(race, kart) {
   const lap = Math.floor(kart.metres / race.course.length);
   if (lap <= kart.lap - 1 && kart.metres < 0) return;
@@ -129,6 +140,31 @@ function rankKarts(race) {
     if (k.place > i + 1 && race.time > 3) race.tell('passed', k, { place: i + 1 });
     k.place = i + 1;
   });
+  if (race.phase === 'racing') race.karts.forEach((k) => noticeClimb(race, k));
+}
+
+/** Four places gained inside ten seconds is a comeback worth shouting about. */
+function noticeClimb(race, kart) {
+  const second = Math.floor(race.time);
+  if (second < 6 || kart.finished) return;
+  kart.recent ??= [];
+  if (kart.recentAt !== second) {
+    kart.recentAt = second;
+    kart.recent.push(kart.place);
+    if (kart.recent.length > 10) kart.recent.shift();
+  }
+  const from = Math.max(...kart.recent);
+  if (from - kart.place < 4) return;
+  kart.recent = [kart.place];
+  race.tell('climb', kart, { from, to: kart.place });
+}
+
+/** Seconds between two karts on the road, positive when `other` is ahead. */
+export const secondsApart = (kart, other) => (other.metres - kart.metres) / Math.max(14, (kart.speed + other.speed) / 2);
+
+/** Seconds from the leader to the last kart still racing. */
+export function fieldSpread(race) {
+  return secondsApart(race.order.at(-1), race.order[0]);
 }
 
 /** When the flag drops for you, the karts still out are timed by the road they have left. */

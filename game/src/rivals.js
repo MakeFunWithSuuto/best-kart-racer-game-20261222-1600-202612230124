@@ -39,7 +39,7 @@ export function steerRival(race, kart, dt) {
 }
 
 function makeMind(race, kart) {
-  const lane = kart.id === race.you ? 0 : (((kart.id * 3) % 8) / 7 - 0.5) * 5.2;
+  const lane = kart.id === race.you ? 0 : (((kart.id * 5) % 12) / 11 - 0.5) * 5.6;
   return { lane, patience: race.dice() < 0.5 ? 1 : 2, wait: 0, cut: null, decided: -1, daring: race.dice() };
 }
 
@@ -114,6 +114,7 @@ function spendItem(race, kart, mind, dt) {
   const ready = {
     spool: straight || kart.roadId !== 0, triple: straight || kart.roadId !== 0, pin: prey && straight, moth: kart.place > 1,
     yarn: prey, beads: chaser, thimble: true, ripper: kart.place > 2, gold: !straight, iron: true,
+    patch: true, magnet: kart.place > 1, starch: kart.place > 2, mothballs: kart.place > 3,
   };
   if (mind.cut && (kart.item === 'spool' || kart.item === 'triple')) return;
   if (ready[kart.item] || mind.wait < -9) {

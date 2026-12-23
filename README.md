@@ -8,7 +8,7 @@ A 3D kart race through a world of cloth, made for [make.fun](https://make.fun/bo
 
 Every drift sews a seam in your colour along the road. Ride your own seam on the next lap and you go faster. Sew the same line again for a double stitch, then a triple. Rivals who drift across your seam cut it, and you can cut theirs.
 
-![Fourth place at Slipway Selvedge, drifting after two rivals towards a row of item tins](screenshots/1-race.jpg)
+![The last lap of Kilt Pin Pass, with the finish gate in sight and four rivals within reach](screenshots/1-race.jpg)
 
 ## Play
 
@@ -30,16 +30,17 @@ You can turn on mouse steering from the title screen.
 
 ## What is in it
 
-- Twelve tracks in six cloth worlds: gingham meadow, corduroy canyon, denim harbour, lace snow, velvet night and tartan highlands. Each one also runs mirrored.
-- Two zip cuts on every track. These shortcuts are slow going unless you boost through them.
-- Eight racers with their own speed, grip, zip and weight.
-- Ten items, from the Pin Dart to the Steam Iron. Racers at the back draw stronger ones. One hit is one spin, then nothing can touch you for two seconds.
+- 24 tracks in eight cloth worlds. Half are drawn after things you can recognise on the map: a mitten, a cat, a heart, a key. Each one also runs mirrored.
+- 168 named bends. Hold the chalk line through one and the game pays you up to 16 km/h.
+- Two zip cuts on every track. These shortcuts are slow going unless you boost through them, and the game tells you how many seconds each one saved or lost.
+- Sixteen racers in eight kart bodies, each with its own speed, grip, zip and weight. Twelve start every race, and you start eighth.
+- Fourteen items, from the Pin Dart to the Steam Iron. Racers at the back draw stronger ones. One hit is one spin, then nothing can touch you for two seconds.
 - Three drift tensions, slipstreams, elastic boost pads and a timed launch.
-- Four cups, single races, and time trials against your own ghost. Medals and best laps are kept in your browser.
+- Eight cups, single races, and time trials against your own ghost. Medals and best laps are kept in your browser.
 
 ## How the code is laid out
 
-`game/src/race.js` steps the race at 60 ticks a second and knows nothing about drawing. `kart.js`, `seams.js`, `items.js` and `rivals.js` hold its rules, and `course.js` turns the outlines in `tracks.js` into road. Everything in `game/src/view/` reads that state and draws it.
+`game/src/race.js` steps the race at 60 ticks a second and knows nothing about drawing. `kart.js`, `seams.js`, `bends.js`, `items.js` and `rivals.js` hold its rules, and `course.js` turns the outlines in `tracks.js` into road. `tally.js` counts the tracks, bends and items from those same tables for the line at the foot of the screen. Everything in `game/src/view/` reads that state and draws it.
 
 The screenshots are single frames of real races. Open `/?shot=race`, `/?shot=grid`, `/?shot=cut` or `/?shot=finish` to draw them again.
 

@@ -25,11 +25,11 @@ export function titleScreen(menus, save, go) {
     <p class="pitch">Every drift sews a seam in your colour. Ride it next lap and you fly.</p>
     <nav>
       <button data-do="cup" data-first><b>Race a cup</b><span>Three tracks, points, a trophy</span></button>
-      <button data-do="single"><b>Single race</b><span>Any of 12 tracks, or inside out</span></button>
+      <button data-do="single"><b>Single race</b><span>Any of ${TRACKS.length} tracks, or inside out</span></button>
       <button data-do="trial"><b>Time trial</b><span>Alone against your ghost</span></button>
       <button data-do="help"><b>How to sew</b><span>Keys, items, zip cuts</span></button>
     </nav>
-    <p class="tally">${medalCount(save)} of ${TRACKS.length * 3} medals. ${Object.keys(save.cups).length} of ${CUPS.length * 3} cups.</p>
+    <p class="kept">${medalCount(save)} of ${TRACKS.length * 3} medals. ${Object.keys(save.cups).length} of ${CUPS.length * 3} cups. ${Object.keys(save.zips).length} of ${TRACKS.length * 2} zip cuts found.</p>
     <p class="toggles"><button data-do="mouse">Mouse steering: ${save.options.mouse ? 'on' : 'off'}</button><button data-do="sound">Sound: ${save.options.sound ? 'on' : 'off'}</button><button data-do="chalk">Chalk line: ${save.options.chalk ? 'on' : 'off'}</button></p>`, go);
 }
 
@@ -41,6 +41,7 @@ export function helpScreen(menus, back) {
     <ul class="rules">
       <li>Your own seam is worth up to 19 km/h. Sew the same line again on a later lap for a double, then a triple stitch.</li>
       <li>Drifting across a rival's seam cuts it. They can cut yours.</li>
+      <li>Every bend has a name and a grade. Hold the chalk line, or your seam, right through it for up to 16 km/h.</li>
       <li>Each track hides two zip cuts, short ways through soft batting. They cost speed unless you boost, or have sewn them.</li>
       <li>One hit is one spin. Then nothing can touch you for two seconds.</li>
     </ul>
@@ -52,11 +53,11 @@ const bars = (n) => `<i class="bars">${'<u></u>'.repeat(n)}${'<s></s>'.repeat(5 
 
 export function racerScreen(menus, save, done, back) {
   menus.show('sheet racers', `
-    <h2>Pick your thread</h2>
-    <div class="grid eight">${RACERS.map((r, i) => `<button data-do="pick" data-with="${i}" style="--c:${r.thread}" ${i === save.last.racer ? 'data-first' : ''}>
+    <header><h2>Pick your thread</h2>
+    <div class="row">${SPEED_CLASSES.map((s, i) => `<button data-do="speed" data-with="${i}" class="pill ${i === save.last.speed ? 'on' : ''}"><b>${s.name}</b> ${s.note}</button>`).join('')}<button data-do="back">Back</button></div></header>
+    <div class="grid sixteen">${RACERS.map((r, i) => `<button data-do="pick" data-with="${i}" style="--c:${r.thread}" ${i === save.last.racer ? 'data-first' : ''}>
       <img src="${menus.portraits[i]}" alt=""><b>${r.name}</b>
-      <span class="stats">Speed ${bars(r.speed)} Grip ${bars(r.grip)} Zip ${bars(r.zip)} Weight ${bars(r.weight)}</span><span>${r.line}</span></button>`).join('')}</div>
-    <div class="row">${SPEED_CLASSES.map((s, i) => `<button data-do="speed" data-with="${i}" class="pill ${i === save.last.speed ? 'on' : ''}"><b>${s.name}</b> ${s.note}</button>`).join('')}<button data-do="back">Back</button></div>`, {
+      <span class="stats">Speed ${bars(r.speed)} Grip ${bars(r.grip)} Zip ${bars(r.zip)} Weight ${bars(r.weight)}</span><span>${r.line}</span></button>`).join('')}</div>`, {
     pick: (i) => { save.last.racer = +i; save.keep(); done(); },
     speed: (i, b) => { save.last.speed = +i; save.keep(); b.parentElement.querySelectorAll('button').forEach((o) => o.classList.toggle('on', o === b)); },
     back,
@@ -86,9 +87,9 @@ export function trackScreen(menus, save, solo, done, back) {
     return `<button data-do="pick" data-with="${id}" class="track ${t.cloth}">${thumb(t)}<b>${t.name}</b><span>${t.note}</span><small class="${medalOf(save, id, speed)}">${best ? `Best ${solo ? 'run' : 'lap'} ${clock(best)}` : 'Not raced yet'}</small></button>`;
   };
   menus.show('sheet tracks', `
-    <h2>${solo ? 'Time trial' : 'Single race'}: pick a track</h2>
-    <div class="grid twelve">${CUPS.flatMap((c) => c.tracks).map(card).join('')}</div>
-    <div class="row"><button data-do="flip" class="pill"><b>Inside out</b> Mirror every track</button><button data-do="back">Back</button></div>`, {
+    <header><h2>${solo ? 'Time trial' : 'Single race'}: pick a track</h2>
+    <div class="row"><button data-do="flip" class="pill"><b>Inside out</b> Mirror every track</button><button data-do="back">Back</button></div></header>
+    <div class="grid twentyfour">${CUPS.flatMap((c) => c.tracks).map(card).join('')}</div>`, {
     pick: (id) => done(id, menus.flipped),
     flip: (_, b) => { menus.flipped = !menus.flipped; b.classList.toggle('on', menus.flipped); },
     back,

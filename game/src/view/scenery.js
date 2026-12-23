@@ -29,6 +29,8 @@ const PLANTING = {
   lace: { cone: 100, button: 30, cushion: 20, spool: 10, needles: 8 },
   velvet: { pompom: 70, button: 60, spool: 20, cushion: 20, needles: 14 },
   tartan: { cone: 110, pompom: 30, button: 40, cushion: 12, needles: 8 },
+  satin: { pompom: 80, button: 60, cushion: 14, spool: 16, needles: 10 },
+  burlap: { pompom: 60, cone: 30, spool: 30, button: 50, cushion: 26, needles: 14 },
 };
 
 const PROPS = {
@@ -211,7 +213,7 @@ function crowd(course, wool, ground, dice) {
     const face = Math.atan2(main.tx[s], main.tz[s]) + (side * Math.PI) / 2;
     m.makeRotationY(face + (dice() - 0.5) * 0.5).setPosition(x, y + up + 0.1 + dice() * 0.35, z);
     mesh.setMatrixAt(i, m);
-    mesh.setColorAt(i, c.set(RACERS[Math.floor(dice() * 8)].thread).lerp(new THREE.Color('#ffffff'), dice() * 0.35));
+    mesh.setColorAt(i, c.set(RACERS[Math.floor(dice() * RACERS.length)].thread).lerp(new THREE.Color('#ffffff'), dice() * 0.35));
   });
   mesh.frustumCulled = false;
   group.add(mesh);

@@ -198,32 +198,32 @@ function finishLine(main) {
   });
   const strip = sheet({ ...main, closed: false, count: 3 }, [[-main.half, 0.055], [0, 0.055], [main.half, 0.055]], new THREE.MeshStandardMaterial({ map: checks, roughness: 0.9 }), 4);
   group.add(strip);
-  const banner = bannerTexture(1024, 208, (g, w, h) => {
+  const banner = (words, size) => bannerTexture(1024, 256, (g, w, h) => {
     g.fillStyle = '#e8303a';
     g.fillRect(0, 0, w, h);
     for (let i = 0; i < 32; i++) for (let j = 0; j < 2; j++) { g.fillStyle = (i + j) % 2 ? '#20223f' : '#fffaf0'; g.fillRect((i * w) / 32, j * 24, w / 32, 24); g.fillRect((i * w) / 32, h - 48 + j * 24, w / 32, 24); }
     g.fillStyle = '#fff6df';
-    g.font = '98px "Bagel Fat One", sans-serif';
+    g.font = `${size}px "Bagel Fat One", sans-serif`;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillText('BOBBIN DERBY', w / 2, h / 2 + 4);
+    g.fillText(words, w / 2, h / 2 + 6);
   });
   const wide = main.half + 2.6;
   const [x, y, z] = pointOn(main, 1, 0);
   const arch = new THREE.Group();
   arch.position.set(x, y, z);
   arch.rotation.y = Math.atan2(main.tx[1], main.tz[1]);
-  const cloth = new THREE.Mesh(new THREE.BoxGeometry(wide * 2, 3.5, 0.25), [0, 0, 0, 0, 1, 1].map((k) => (k ? clothMaterial({ map: banner, fuzz: 0.1, emissive: '#ffffff', emissiveMap: banner, emissiveIntensity: 0.22 }) : clothMaterial({ color: '#b01e2a' }))));
-  cloth.position.y = 8.4;
+  const cloth = new THREE.Mesh(new THREE.BoxGeometry(wide * 2, 4.9, 0.25), [null, null, null, null, banner('BOBBIN DERBY', 112), banner('FINISH', 158)].map((map) => (map ? clothMaterial({ map, fuzz: 0.1, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.3 }) : clothMaterial({ color: '#b01e2a' }))));
+  cloth.position.y = 9.6;
   const needles = new THREE.Mesh(sewTogether([-1, 1].flatMap((s) => [
-    ['taper', '#ffcf5a', [s * wide, 5.4, 0], [0.42, 6.4, 0.42]], ['ball', '#ff4fa3', [s * wide, 12.2, 0], 1.05], ['drum', '#fff6df', [s * wide, 0.4, 0], [1.3, 0.35, 1.3]], ['drum', '#e8303a', [s * wide, 1.2, 0], [0.95, 0.6, 0.95]], ['drum', '#fff6df', [s * wide, 2.0, 0], [1.3, 0.25, 1.3]],
+    ['taper', '#ffcf5a', [s * wide, 6.4, 0], [0.5, 7.4, 0.5]], ['ball', '#ff4fa3', [s * wide, 14.2, 0], 1.25], ['drum', '#fff6df', [s * wide, 0.4, 0], [1.3, 0.35, 1.3]], ['drum', '#e8303a', [s * wide, 1.2, 0], [0.95, 0.6, 0.95]], ['drum', '#fff6df', [s * wide, 2.0, 0], [1.3, 0.25, 1.3]],
   ])), clothMaterial({ vertexColors: true }));
   needles.castShadow = cloth.castShadow = true;
   arch.add(cloth, needles);
   group.add(arch);
   const lamps = [-1, 0, 1].map((k) => {
     const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.95, 20, 14), new THREE.MeshStandardMaterial({ color: '#4a4458', roughness: 0.4 }));
-    lamp.position.set(k * 2.9, 5.9, -0.3);
+    lamp.position.set(k * 2.9, 6.1, -0.3);
     arch.add(lamp);
     return lamp;
   });

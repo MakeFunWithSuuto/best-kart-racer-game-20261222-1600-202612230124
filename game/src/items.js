@@ -1,9 +1,9 @@
 import { clamp, lerp } from './maths.js';
 import { SLOT, metresAt, pointOn, wrapSlot } from './course.js';
-import { ripAhead } from './seams.js';
+import { ripAhead, sewSeam } from './seams.js';
 import { giveBoost, hitKart } from './kart.js';
 
-export const ITEMS = { // 10 items; odds are [leader, middle, last], so the back of the pack draws the strong ones
+export const ITEMS = { // 14 items; odds are [leader, middle, last], so the back of the pack draws the strong ones
   spool: { name: 'Quick Spool', odds: [3, 6, 4], uses: 1, hint: 'A burst of speed. Clears batting in a zip cut.' },
   triple: { name: 'Triple Spool', odds: [0, 3, 7], uses: 3, hint: 'Three bursts.' },
   pin: { name: 'Pin Dart', odds: [2, 5, 2], uses: 1, hint: 'Flies up the road in your lane.' },
@@ -14,10 +14,14 @@ export const ITEMS = { // 10 items; odds are [leader, middle, last], so the back
   ripper: { name: 'Seam Ripper', odds: [1, 3, 3], uses: 1, hint: 'Undoes every rival seam for 240 metres.' },
   gold: { name: 'Gold Bobbin', odds: [0, 2, 6], uses: 1, hint: 'Sews a triple seam under you for six seconds.' },
   iron: { name: 'Steam Iron', odds: [0, 0, 6], uses: 1, hint: 'Flatten everyone on the road ahead.' },
+  patch: { name: 'Patch Kit', odds: [4, 3, 1], uses: 1, hint: 'Sews your double seam down the chalk line for 200 metres.' },
+  magnet: { name: 'Pin Magnet', odds: [0, 4, 5], uses: 1, hint: 'Hauls you up to the racer ahead.' },
+  starch: { name: 'Starch Spray', odds: [0, 3, 3], uses: 1, hint: 'Nobody within 60 metres ahead can drift for five seconds.' },
+  mothballs: { name: 'Mothballs', odds: [0, 1, 4], uses: 1, hint: 'Every racer ahead drops what they hold.' },
 };
 
-export function drawItem(place, dice) {
-  const t = (place - 1) / 7;
+export function drawItem(place, dice, field = 12) {
+  const t = (place - 1) / Math.max(1, field - 1);
   const weight = ({ odds: [a, b, c] }) => (t < 0.5 ? lerp(a, b, t * 2) : lerp(b, c, t * 2 - 1));
   const table = Object.entries(ITEMS);
   let roll = dice() * table.reduce((n, [, it]) => n + weight(it), 0);
@@ -42,7 +46,8 @@ export function collectTins(race, dt) {
     if (!k.drawing) continue;
     k.drawing = Math.max(0, k.drawing - dt);
     if (k.drawing > 0) continue;
-    k.item = drawItem(k.place, race.dice);
+    k.item = drawItem(k.place, race.dice, race.karts.length);
+    k.drawnFrom = k.place;
     k.uses = ITEMS[k.item].uses;
     race.tell('drawn', k, { item: k.item });
   }
@@ -63,6 +68,20 @@ const USE = {
   gold: (race, k) => { k.gold = 6; },
   iron: (race, k) => { k.iron = 5.5; k.spin = 0; },
   ripper: (race, k) => { k.ripped = ripAhead(race.seams, race.course, k.id, k.roadId, k.slot, 120); },
+  patch: (race, k) => {
+    const { main } = race.course;
+    for (let d = 2; d < 102; d++) {
+      const slot = wrapSlot(main, Math.floor(k.slot) + d);
+      if (k.roadId === 0) sewSeam(race.seams, race.course, k.id, 0, slot, main.line[slot], k.lap, 2);
+    }
+  },
+  magnet: (race, k) => { k.magnet = 4.5; },
+  starch: (race, k) => {
+    for (const o of race.karts) if (o.metres > k.metres && o.metres - k.metres < 60 && o.shield === 0) { o.stiff = 5; o.drift.dir = 0; o.drift.wound = 0; }
+  },
+  mothballs: (race, k) => {
+    for (const o of race.karts) if (o.place < k.place && o.item) { o.item = null; o.uses = 0; race.tell('dropped', o, { by: k.id }); }
+  },
   beads: (race, k) => {
     for (const side of [-1.9, 0, 1.9]) launch(race, k, 'beads', { slot: k.slot - (side ? 2 : 3), right: k.right + side, pace: 0, life: 40 });
   },
