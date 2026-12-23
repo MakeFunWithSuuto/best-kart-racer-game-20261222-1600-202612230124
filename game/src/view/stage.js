@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { tensionOf } from '../kart.js';
+import { players } from '../race.js';
 import { CLOTHS, feltBump } from './cloth.js';
 import { layRoadMeshes, lightLamps } from './road.js';
 import { postBendSigns } from './signs.js';
@@ -12,34 +13,38 @@ import { createCamera } from './camera.js';
 import { hangStreaks, rushPast } from './streaks.js';
 
 export const BAND = { bottom: 0.13 }; // share of the screen the race display covers
+export const TWO_BANDS = { bottom: 0.1, split: true };
 
-/** Owns the renderer and whatever race is currently on show. */
+/** Owns the renderer and whatever race is currently on show. `eyes` are the cameras, two when the screen is split. */
 export function createStage(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1;
-  const stage = { renderer, felt: feltBump(), camera: createCamera(1), set: null, covered: { left: 0, bottom: 0 }, clock: 0, pace: { time: 0, frames: 0, sharpness: 1 } };
+  const eyes = [createCamera(1), createCamera(1)];
+  const stage = { renderer, felt: feltBump(), eyes, camera: eyes[0], set: null, covered: {}, clock: 0, pace: { time: 0, frames: 0, sharpness: 1 } };
   stage.fit = () => {
-    const w = innerWidth;
+    const { left = 0, bottom = 0, split = false } = stage.covered;
+    const w = split ? innerWidth / 2 : innerWidth;
     const h = innerHeight;
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75) * stage.pace.sharpness);
-    renderer.setSize(w, h, false);
-    const { lens } = stage.camera;
-    lens.aspect = w / h;
-    const { left, bottom } = stage.covered;
-    lens.setViewOffset(w, h, w * left * -0.5, h * bottom * 0.5, w, h);
-    lens.updateProjectionMatrix();
+    renderer.setSize(innerWidth, h, false);
+    for (const cam of eyes) {
+      cam.widen = split ? 10 : 0;
+      cam.lens.aspect = w / h;
+      cam.lens.setViewOffset(w, h, w * left * -0.5, h * bottom * 0.5, w, h);
+      cam.lens.updateProjectionMatrix();
+    }
   };
   addEventListener('resize', stage.fit);
   stage.fit();
   return stage;
 }
 
-/** Moves the middle of the picture clear of whatever covers the left or the bottom of the screen. */
-export function makeRoom(stage, { left = 0, bottom = 0 } = {}) {
-  stage.covered = { left, bottom };
+/** Moves the middle of the picture clear of whatever covers the `left` or the `bottom` of the screen, or splits it in two. */
+export function makeRoom(stage, covered = {}) {
+  stage.covered = covered;
   stage.fit();
 }
 
@@ -61,15 +66,17 @@ export function openRace(stage, race) {
   const models = racers.map((r) => buildKart(r, stage.felt));
   const notions = buildNotions(race.course, stage.felt);
   const sparks = createSparks();
-  const streaks = hangStreaks();
+  const streaks = stage.eyes.map(hangStreaks);
   const fill = new THREE.DirectionalLight('#ffffff', cloth.night ? 0.7 : 0.95); // follows the camera so no kart shows you a dark back
   scene.add(
     new THREE.HemisphereLight(cloth.sky[1], cloth.patches[0], cloth.night ? 1.5 : 1.35), new THREE.AmbientLight(cloth.shade, cloth.night ? 0.9 : 0.35), sun, sun.target,
-    dressScenery(race.course, cloth, race.course.track.cloth, stage.felt), road, postBendSigns(race.course, cloth), ribbons, notions.group, sparks.points, streaks, fill, fill.target, ...models.map((m) => m.root),
+    dressScenery(race.course, cloth, race.course.track.cloth, stage.felt), road, postBendSigns(race.course, cloth), ribbons, notions.group, sparks.points, ...streaks, fill, fill.target, ...models.map((m) => m.root),
   );
   stage.set = { scene, sun, road, ribbons, models, notions, sparks, streaks, fill, race, cloth };
-  stage.camera.yaw = null;
-  stage.camera.at.set(0, 0, 0);
+  for (const cam of stage.eyes) {
+    cam.yaw = null;
+    cam.at.set(0, 0, 0);
+  }
 }
 
 function closeRace(stage) {
@@ -105,13 +112,41 @@ function moveGhost({ root, trail }, time) {
   root.rotation.y = h + (h2 - h) * (at - i);
 }
 
-export function drawRace(stage, dt, focus) {
-  syncRace(stage, dt, focus);
-  const eye = stage.camera.lens.position;
-  for (const { root } of stage.set.models) if (root.position.distanceTo(eye) < 4.4) root.visible = false; // never block the view
-  stage.set.fill.position.copy(eye);
-  stage.set.fill.target.position.set(focus.x, focus.y, focus.z);
-  stage.renderer.render(stage.set.scene, stage.camera.lens);
+/** Draws the race once for each kart being watched: one fills the screen, two get half each. */
+export function drawRace(stage, dt, watched) {
+  syncRace(stage, dt, watched);
+  const { renderer, set, eyes } = stage;
+  const wide = innerWidth / watched.length;
+  renderer.setScissorTest(watched.length > 1);
+  watched.forEach((kart, i) => {
+    const { lens } = eyes[i];
+    const blocking = set.models.filter(({ root }, id) => root.visible && id !== kart.id && standsBetween(root.position, lens.position, kart));
+    for (const { root } of blocking) root.visible = false;
+    set.streaks.forEach((mesh, k) => { mesh.visible = k === i && mesh.userData.rush > 0.05; });
+    set.fill.position.copy(lens.position);
+    set.fill.target.position.set(kart.x, kart.y, kart.z);
+    aimSun(set.sun, kart);
+    renderer.setViewport(wide * i, 0, wide, innerHeight);
+    renderer.setScissor(wide * i, 0, wide, innerHeight);
+    renderer.render(set.scene, lens);
+    for (const { root } of blocking) root.visible = true;
+  });
+}
+
+/** True for a kart that would fill the picture: right under the lens, or in the gap between it and the kart you drive. */
+function standsBetween(spot, lens, kart) {
+  const gap = Math.hypot(kart.x - lens.x, kart.z - lens.z) || 1;
+  const ax = (kart.x - lens.x) / gap;
+  const az = (kart.z - lens.z) / gap;
+  const along = (spot.x - lens.x) * ax + (spot.z - lens.z) * az;
+  const aside = Math.abs((spot.x - lens.x) * az - (spot.z - lens.z) * ax);
+  return gap < 12 && along > -2 && along < gap - 3.4 && aside < 2.8;
+}
+
+/** Keeps the shadows sharp by moving the sun along with the kart being watched. */
+function aimSun(sun, kart) {
+  sun.target.position.set(kart.x + Math.sin(kart.heading) * 22, kart.y, kart.z + Math.cos(kart.heading) * 22);
+  sun.position.copy(sun.target.position).add(new THREE.Vector3(-46, 78, 34));
 }
 
 /** Trades sharpness for smoothness: after a slow second the picture is drawn with fewer pixels. */
@@ -127,7 +162,7 @@ export function keepPace(stage, dt) {
 }
 
 /** Brings the scene up to date with the race without drawing it. */
-export function syncRace(stage, dt, focus) {
+export function syncRace(stage, dt, watched) {
   const { set, renderer } = stage;
   const { race } = set;
   stage.clock += dt;
@@ -139,11 +174,8 @@ export function syncRace(stage, dt, focus) {
   refreshRibbons(set.ribbons);
   syncNotions(set.notions, race, stage.clock);
   lightLamps(set.road, race.phase === 'lights' ? Math.max(0, Math.floor(race.time + 3)) + (race.time > -3 ? 1 : 0) : race.time < 2.5 ? 'go' : null);
-  rushPast(set.streaks, focus, dt);
+  watched.forEach((kart, i) => rushPast(set.streaks[i], kart, dt));
   stepSparks(set.sparks, dt, renderer.domElement.height);
-  const reach = new THREE.Vector3(Math.sin(focus.heading) * 22, 0, Math.cos(focus.heading) * 22);
-  set.sun.target.position.set(focus.x, focus.y, focus.z).add(reach);
-  set.sun.position.copy(set.sun.target.position).add(new THREE.Vector3(-46, 78, 34));
 }
 
 export const TENSION_COLOURS = ['#fff6df', '#ffe14d', '#ff8a1f', '#ff3fa0'];
@@ -162,6 +194,12 @@ function trailSparks(sparks, k, dt) {
   if (k.stitches > 0 && k.speed > 12 && chance(26)) throwSparks(sparks, 'snip', 1, back(0, 0.3, 1.4), { colour: k.racer.thread, speed: 1.6, up: 3, size: 0.45, life: 0.5, fall: 5 });
 }
 
+/** Shakes the picture of whoever drives this kart. */
+function shakeFor(stage, kart, force) {
+  const seat = players(stage.set.race).indexOf(kart.id);
+  if (seat >= 0) stage.eyes[seat].shake = force;
+}
+
 /** One burst per race event, so every hit, pickup and cut can be read at a glance. */
 export function burstFor(stage, event) {
   const { sparks } = stage.set;
@@ -170,7 +208,7 @@ export function burstFor(stage, event) {
   if (event.type === 'spin') {
     throwSparks(sparks, 'star', 14, at, { colour: '#ffe14d', speed: 7, up: 8, size: 0.75, life: 0.9, fall: 9 });
     throwSparks(sparks, 'puff', 12, at, { colour: '#ffffff', speed: 5, up: 4, size: 1.6, life: 0.6 });
-    if (event.kart.id === stage.set.race.you) stage.camera.shake = 1;
+    shakeFor(stage, k, 1);
   } else if (event.type === 'tin') {
     for (const colour of ['#ff3f8e', '#ffd23f', '#fffaf0']) throwSparks(sparks, 'star', 5, at, { colour, speed: 6, up: 7, size: 0.5, life: 0.6, fall: 10 });
   } else if (event.type === 'boost') {
@@ -179,7 +217,7 @@ export function burstFor(stage, event) {
     throwSparks(sparks, 'snip', 16, [k.x, k.y + 0.4, k.z], { colour: stage.set.race.karts[event.loser].racer.thread, speed: 5, up: 6, size: 0.6, life: 0.7, fall: 9 });
   } else if (event.type === 'land' || event.type === 'bump') {
     throwSparks(sparks, 'puff', 6, [k.x, k.y + 0.2, k.z], { colour: '#fff3da', speed: 3, up: 1.5, size: 0.9, life: 0.4 });
-    if (event.type === 'bump' && k.id === stage.set.race.you) stage.camera.shake = 0.5;
+    if (event.type === 'bump') shakeFor(stage, k, 0.5);
   } else if (event.type === 'finish') {
     for (const colour of ['#ffc91f', '#e8303a', '#19b5f1', '#74d420', '#ff4fa3']) throwSparks(sparks, 'star', 26, [k.x, k.y + 3, k.z], { colour, speed: 13, up: 13, size: 0.6, life: 2.4, fall: 7, drag: 1, spread: 3 });
   } else if (event.type === 'cut') {

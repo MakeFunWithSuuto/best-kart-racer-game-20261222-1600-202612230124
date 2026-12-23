@@ -8,7 +8,7 @@ A 3D kart race through a world of cloth, made for [make.fun](https://make.fun/bo
 
 Every drift sews a seam in your colour along the road. Ride your own seam on the next lap and you go faster. Sew the same line again for a double stitch, then a triple. Rivals who drift across your seam cut it, and you can cut theirs.
 
-![Fourth place at Slipway Selvedge, drifting along your own double seam towards a row of item tins](screenshots/1-race.jpg)
+![Second place on the last lap at Boot Gulch, riding your own double seam towards a row of item tins and the finish](screenshots/1-race.jpg)
 
 ## Play
 
@@ -26,12 +26,13 @@ Then open http://localhost:8080 in a desktop browser. The game needs no build st
 | C | Look behind |
 | P or Esc | Pause |
 
-You can turn on mouse steering from the title screen.
+With two players the left half of the screen drives with W A S D, Space and E, and the right half with the arrow keys, right Shift and Enter. Gamepads work for either. You can turn on mouse steering from the title screen.
 
 ## What is in it
 
 - 24 tracks in eight cloth worlds. Half are drawn after things you can recognise on the map: a mitten, a cat, a heart, a key. Each one also runs mirrored.
 - Draw your own. Chalk one loop with the mouse and the game sews it into a road with hills, zip cuts, item tins and eleven rivals, in one of eight cloths. If the loop crosses itself or gets too tight, it marks the spot. "Copy link" packs the track into a link you can send to a friend.
+- Two players on one screen, side by side, against ten rivals. The game keeps score of who has won more races.
 - 168 named bends. Hold the chalk line through one and the game pays you up to 16 km/h.
 - Two zip cuts on every track. These shortcuts are slow going unless you boost through them, and the game tells you how many seconds each one saved or lost.
 - Sixteen racers in eight kart bodies, each with its own speed, grip, zip and weight. Twelve start every race, and you start eighth.
@@ -43,7 +44,7 @@ You can turn on mouse steering from the title screen.
 
 `game/src/race.js` steps the race at 60 ticks a second and knows nothing about drawing. `kart.js`, `seams.js`, `bends.js`, `items.js` and `rivals.js` hold its rules, and `course.js` turns the outlines in `tracks.js` into road. `pattern.js` turns a chalk loop into a track, and `draw.js` is the screen you draw it on. `tally.js` counts the tracks, bends and items from those same tables for the line at the foot of the screen. Everything in `game/src/view/` reads that state and draws it.
 
-The screenshots are single frames of real races. Open `/?shot=race`, `/?shot=grid`, `/?shot=draw` or `/?shot=finish` to draw them again.
+The screenshots are single frames of real races. Open `/?shot=race`, `/?shot=duo`, `/?shot=draw` or `/?shot=finish` to draw them again.
 
 ## Hand in
 

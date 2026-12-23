@@ -1,12 +1,12 @@
 const KEY = 'bobbin-derby';
-const blank = () => ({ laps: {}, medals: {}, cups: {}, ghosts: {}, zips: {}, patterns: [], options: { mouse: false, sound: true, chalk: true }, last: { racer: 0, speed: 1 } });
+const blank = () => ({ laps: {}, medals: {}, cups: {}, ghosts: {}, zips: {}, patterns: [], options: { mouse: false, sound: true, chalk: true }, last: { racer: 0, mate: 1, speed: 1 } });
 
 /** Best laps, medals, cup wins and options, kept in this browser only. */
 export function openSave() {
   let data = blank();
   try {
     const kept = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-    if (kept) data = { ...data, ...kept, options: { ...data.options, ...kept.options } };
+    if (kept) data = { ...data, ...kept, options: { ...data.options, ...kept.options }, last: { ...data.last, ...kept.last } };
   } catch {
     data = blank();
   }

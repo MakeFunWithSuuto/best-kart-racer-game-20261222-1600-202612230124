@@ -25,11 +25,12 @@ RACERS.forEach((r, i) => { r.index = i; });
 
 export const FIELD = 12; // karts on the grid
 
-/** You, then eleven rivals drawn from the other fifteen. */
-export function pickField(you, seed, size = FIELD) {
+/** You, a second player if there is one, then rivals drawn from everyone else until twelve are on the grid. */
+export function pickField(you, seed, mate = null) {
   const dice = seededDice(seed + 77);
-  const rest = RACERS.filter((r) => r.index !== you).map((racer) => ({ racer, lot: dice() })).sort((a, b) => a.lot - b.lot);
-  return [RACERS[you], ...rest.slice(0, size - 1).map((r) => r.racer)];
+  const people = [you, mate].filter((i) => i !== null);
+  const rest = RACERS.filter((r) => !people.includes(r.index)).map((racer) => ({ racer, lot: dice() })).sort((a, b) => a.lot - b.lot);
+  return [...people.map((i) => RACERS[i]), ...rest.slice(0, FIELD - people.length).map((r) => r.racer)];
 }
 
 /** The bars on the racer card, turned into numbers the kart drives by. */
@@ -44,7 +45,7 @@ export function handlingOf(racer, speedClass) {
 }
 
 export const SPEED_CLASSES = [
-  { id: 'cotton', name: 'Cotton', pace: 0.9, rivals: 0.9, note: 'Gentle. Learn the chalk line.' },
-  { id: 'wool', name: 'Wool', pace: 1, rivals: 0.965, note: 'Brisk. Rivals use every item.' },
-  { id: 'silk', name: 'Silk', pace: 1.12, rivals: 1, note: 'Fast. Rivals sew the best line and guard it.' },
+  { id: 'cotton', name: 'Cotton', pace: 0.9, rivals: 0.9, note: 'gentle' },
+  { id: 'wool', name: 'Wool', pace: 1, rivals: 0.965, note: 'brisk' },
+  { id: 'silk', name: 'Silk', pace: 1.12, rivals: 1, note: 'fast' },
 ];

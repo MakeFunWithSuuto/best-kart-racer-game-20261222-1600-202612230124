@@ -10,18 +10,18 @@ export const STEP = 1 / 60;
 export const LAPS = 3;
 export const COUNT_IN = 3.6; // seconds of lights before the flag
 
-/** phase: 'lights' -> 'racing' -> 'done'. `you` is the player's kart index, or -1 for a show race. */
-export function createRace({ course, racers, speedClass, you, seed, laps = LAPS, solo = false }) {
+/** phase: 'lights' -> 'racing' -> 'done'. `you` is the player's kart index, or -1 for a show race. `mate` is the second player's. */
+export function createRace({ course, racers, speedClass, you, mate = -1, seed, laps = LAPS, solo = false }) {
   const dice = seededDice(seed);
   course.bends ??= findBends(course.main, course.track.bends);
   const field = solo ? [racers[you]] : racers;
   const race = {
-    course, speedClass, dice, laps, solo, you: solo ? 0 : you,
+    course, speedClass, dice, laps, solo, you: solo ? 0 : you, mate,
     phase: 'lights', time: -COUNT_IN, seams: createSeams(course, field.length),
     karts: [], shots: [], events: [], order: [],
     tell(type, kart, more) { race.events.push({ type, kart, ...more }); },
   };
-  const seats = gridOrder(field.length, race.you, dice);
+  const seats = gridOrder(field.length, players(race), dice);
   race.karts = field.map((racer, i) => {
     const place = course.grid[seats[i]];
     const kart = createKart(i, racer, speedClass, place);
@@ -33,33 +33,37 @@ export function createRace({ course, racers, speedClass, you, seed, laps = LAPS,
   return race;
 }
 
-/** You start eighth on the grid: seven to catch, four to hold off. */
-function gridOrder(count, you, dice) {
+/** The kart indexes driven by people, none in a show race. */
+export const players = (race) => [race.you, race.mate].filter((i) => i >= 0);
+
+/** You start eighth on the grid: seven to catch, four to hold off. A second player starts beside you, in seventh. */
+function gridOrder(count, people, dice) {
   const seats = Array.from({ length: count }, (_, i) => i);
   for (let i = count - 1; i > 0; i--) {
     const j = Math.floor(dice() * (i + 1));
     [seats[i], seats[j]] = [seats[j], seats[i]];
   }
-  const want = Math.min(7, count - 1);
-  if (you >= 0) {
-    const holder = seats.indexOf(want);
-    [seats[holder], seats[you]] = [seats[you], seats[holder]];
-  }
+  people.forEach((id, n) => {
+    const holder = seats.indexOf(Math.min(7, count - 1) - n);
+    [seats[holder], seats[id]] = [seats[id], seats[holder]];
+  });
   return seats;
 }
 
-export function stepRace(race, playerInput) {
+/** `inputs` holds one steering input for each player. Without one, the autopilot drives. */
+export function stepRace(race, inputs = []) {
   const dt = STEP;
   race.time += dt;
   if (race.phase === 'lights') {
-    holdOnGrid(race, playerInput, dt);
+    holdOnGrid(race, inputs, dt);
     if (race.time < 0) return;
     race.phase = 'racing';
     race.tell('go', race.karts[Math.max(0, race.you)]);
     race.karts.forEach((k) => rewardLaunch(race, k));
   }
   for (const kart of race.karts) {
-    if (kart.id === race.you && !kart.finished && playerInput) Object.assign(kart.input, playerInput);
+    const input = inputs[players(race).indexOf(kart.id)];
+    if (input && !kart.finished) Object.assign(kart.input, input);
     else steerRival(race, kart, dt);
     if (kart.finished) kart.pace = 0.8;
     if (kart.input.item && !kart.was.item && !kart.finished) useItem(race, kart);
@@ -77,9 +81,10 @@ export function stepRace(race, playerInput) {
   rankKarts(race);
 }
 
-function holdOnGrid(race, playerInput, dt) {
+function holdOnGrid(race, inputs, dt) {
   for (const kart of race.karts) {
-    const gas = kart.id === race.you ? playerInput?.gas : race.time > -0.5 - (kart.id % 3) * 0.25 ? 1 : 0;
+    const seat = players(race).indexOf(kart.id);
+    const gas = seat >= 0 ? inputs[seat]?.gas : race.time > -0.5 - (kart.id % 3) * 0.25 ? 1 : 0;
     kart.revving = gas ? (kart.revving ?? 0) + dt : 0;
   }
 }
@@ -130,7 +135,8 @@ function crossLine(race, kart) {
     kart.finished = race.time;
     kart.finalPlace = race.karts.filter((k) => k.finished).length;
     race.tell('finish', kart, { place: kart.finalPlace });
-    if (kart.id === race.you || race.karts.every((k) => k.finished)) race.phase = 'done';
+    const people = players(race).map((i) => race.karts[i]);
+    if ((people.length ? people : race.karts).every((k) => k.finished)) race.phase = 'done';
   } else race.tell('lap', kart, { lap, took });
 }
 

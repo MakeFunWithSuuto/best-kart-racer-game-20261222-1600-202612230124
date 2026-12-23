@@ -12,7 +12,7 @@ export const TALLY = [
   [RACERS.length, 'racers'],
   [Object.keys(ITEMS).length, 'items'],
   [CUPS.length, 'cups'],
-  [TRACKS.length * 3, 'medals'],
+  ['1 or 2', 'players'],
 ];
 
 export const tallyLabel = () => TALLY.map(([n, what]) => `<span><b>${n}</b> ${what}</span>`).join('');

@@ -3,18 +3,27 @@ import { SEAM_SPEED } from './seams.js';
 import { TENSIONS, tensionOf } from './kart.js';
 import { ITEMS, incomingThreat } from './items.js';
 import { ITEM_ICONS } from './icons.js';
-import { fieldSpread, secondsApart } from './race.js';
+import { fieldSpread, players, secondsApart } from './race.js';
 import { nextBend } from './bends.js';
 import { SLOT } from './course.js';
 import { tallyLabel } from './tally.js';
 
+/** One display for each player, side by side when there are two. */
+export function buildHuds(box, race, portraits) {
+  box.replaceChildren();
+  box.hidden = false;
+  const people = players(race);
+  box.classList.toggle('duo', people.length > 1);
+  return people.map((seat) => buildHud(box.appendChild(document.createElement('div')), race, portraits, seat));
+}
+
 /** Lap counter, place, running order with gaps, item, drift tension, what your driving just earned, map and incoming warning. */
-export function buildHud(root, race, portraits) {
-  const you = race.karts[Math.max(0, race.you)];
-  root.style.setProperty('--thread', you.racer.thread);
+function buildHud(root, race, portraits, seat) {
+  root.className = 'seat';
+  root.style.setProperty('--thread', race.karts[seat].racer.thread);
   root.innerHTML = `
     <div class="item patch"><span class="picture"></span><em></em></div>
-    <div class="map">${mapOf(race)}<b>${race.course.track.name}</b></div>
+    <div class="map">${mapOf(race, seat)}<b>${race.course.track.name}</b></div>
     <div class="tags" aria-hidden="true"></div>
     <div class="tension"><b>Drift boost</b>${TENSIONS.map((t) => `<span>${t.name} <i>+${Math.round(t.power * 3.6)}</i></span>`).join('')}</div>
     <div class="band">
@@ -36,7 +45,7 @@ export function buildHud(root, race, portraits) {
     return tag;
   });
   return {
-    root, race, tags, faces: portraits, earned: null, dots: [...root.querySelectorAll('.map .dot')], own: $('.map .own'), shoutUntil: 0, shown: {},
+    root, race, seat, tags, faces: portraits, earned: null, dots: [...root.querySelectorAll('.map .dot')], own: $('.map .own'), shoutUntil: 0, shown: {},
     el: { place: $('.place b'), tail: $('.place i'), item: $('.item'), picture: $('.picture'), itemName: $('.item em'), lap: $('.laps b'), time: $('.laps time'), split: $('.split'), speed: $('.speed b'), pack: $('.pack'), pay: $('.pay'), payWhy: $('.pay small'), payWhat: $('.pay b'), bars: [...root.querySelectorAll('.tension span')], tension: $('.tension'), threat: $('.threat'), shout: $('.shout'), lamps: $('.lamps') },
   };
 }
@@ -44,7 +53,7 @@ export function buildHud(root, race, portraits) {
 const at = (x, z) => `${(-x).toFixed(1)} ${(-z).toFixed(1)}`;
 
 /** The whole road from above, with both zip cuts dotted in. */
-function mapOf(race) {
+function mapOf(race, seat) {
   const { main, cuts } = race.course;
   const xs = [...main.x].map((x) => -x);
   const zs = [...main.z].map((z) => -z);
@@ -55,7 +64,7 @@ function mapOf(race) {
   const nz = main.tx[0] * 13;
   return `<svg viewBox="${box.join(' ')}"><path class="hem" d="M${path(main)}Z"/><path class="road" d="M${path(main)}Z"/>${cuts.map((c) => `<path class="zip" d="M${path(c)}"/>`).join('')}<path class="own" d=""/>
     <path class="flag" d="M${at(main.x[0] - nx, main.z[0] + nz)}L${at(main.x[0] + nx, main.z[0] - nz)}"/>
-    ${race.karts.map((k) => `<circle class="dot" r="${k.id === race.you ? 12 : 8.5}" fill="${k.racer.thread}"/>`).join('')}</svg>`;
+    ${race.karts.map((k) => `<circle class="dot" r="${k.id === seat ? 12 : 8.5}" fill="${k.racer.thread}"/>`).join('')}</svg>`;
 }
 
 /** Writes to the page only what changed since the last frame. */
@@ -67,7 +76,7 @@ function put(hud, key, value, write) {
 
 export function updateHud(hud) {
   const { race, el } = hud;
-  const you = race.karts[Math.max(0, race.you)];
+  const you = race.karts[hud.seat];
   put(hud, 'place', you.place, (p) => { el.place.textContent = p; el.tail.textContent = ordinal(p).slice(-2); });
   put(hud, 'lap', Math.min(race.laps, you.lap + 1), (n) => { el.lap.innerHTML = `Lap ${n}<s>/${race.laps}</s>`; el.lap.parentElement.classList.toggle('last', n === race.laps); });
   put(hud, 'time', clock(Math.max(0, you.finished || race.time)), (t) => { el.time.textContent = t; });
@@ -140,7 +149,8 @@ function showGaps(hud, you) {
 /** Pins a place and a name over every rival close enough to matter. `lens` is the camera the race is seen through. */
 export function pinTags(hud, lens) {
   const { race, tags } = hud;
-  const you = race.karts[Math.max(0, race.you)];
+  const you = race.karts[hud.seat];
+  const { clientWidth: wide, clientHeight: tall } = hud.root;
   const spot = lens.position.clone();
   race.karts.forEach((k, i) => {
     const tag = tags[i];
@@ -151,7 +161,7 @@ export function pinTags(hud, lens) {
     tag.hidden = !seen;
     if (!seen) return;
     put(hud, `tag${i}`, k.place, () => { tag.innerHTML = `<b>${k.place}</b>${k.racer.name}`; });
-    tag.style.transform = `translate(-50%, -100%) translate(${((spot.x + 1) / 2) * innerWidth}px, ${((1 - spot.y) / 2) * innerHeight}px) scale(${Math.max(0.62, Math.min(1, 17 / far))})`;
+    tag.style.transform = `translate(-50%, -100%) translate(${((spot.x + 1) / 2) * wide}px, ${((1 - spot.y) / 2) * tall}px) scale(${Math.max(0.62, Math.min(1, 17 / far))})`;
   });
 }
 
@@ -196,13 +206,13 @@ export function narrate(hud, event) {
   const { race } = hud;
   const { type, kart } = event;
   const { name } = kart.racer;
-  if (type === 'snip' && (kart.id === race.you || event.loser === race.you)) {
+  if (type === 'snip' && (kart.id === hud.seat || event.loser === hud.seat)) {
     if (race.time < (hud.quietUntil ?? 0)) return; // seams cross all the time, so mention it now and then
     hud.quietUntil = race.time + 7;
   }
-  if (kart.id !== race.you) {
-    if (type === 'snip' && event.loser === race.you) shout(hud, 'Seam cut!', { tone: 'bad', small: `${name} drifted across it`, aside: true });
-    if (type === 'spin' && event.by === race.you) shout(hud, `${name} spins!`, { tone: 'good', small: `Your ${ITEMS[event.cause].name}` });
+  if (kart.id !== hud.seat) {
+    if (type === 'snip' && event.loser === hud.seat) shout(hud, 'Seam cut!', { tone: 'bad', small: `${name} drifted across it`, aside: true });
+    if (type === 'spin' && event.by === hud.seat) shout(hud, `${name} spins!`, { tone: 'good', small: `Your ${ITEMS[event.cause].name}` });
     return;
   }
   const says = {
